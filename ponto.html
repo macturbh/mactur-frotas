@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Mactur - Ponto & Checklist Motorista</title>
+  <title>Mactur - Ponto Motorista</title>
 
   <meta name="theme-color" content="#008037">
   <meta name="mobile-web-app-capable" content="yes">
@@ -23,8 +23,6 @@
       --text-muted: #5c705e;
       --border-color: #d1ded3;
       --error-red: #e53e3e;
-      --success-bg: #d1fae5;
-      --success-text: #065f46;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -124,24 +122,6 @@
       color: var(--error-red) !important;
     }
 
-    textarea.form-control {
-      resize: vertical;
-      min-height: 80px;
-    }
-
-    .km-ref-badge {
-      background: #f0f7f2;
-      border: 1px solid #c8e0cc;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--mactur-green);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
     .btn-primary {
       background: var(--mactur-green);
       color: white;
@@ -168,15 +148,15 @@
       background: var(--mactur-yellow);
       color: #1c2b1e;
       border: none;
-      padding: 15px;
+      padding: 13px 16px;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.92rem;
       font-weight: 900;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 4px 12px rgba(241, 196, 15, 0.35);
       width: 100%;
       text-decoration: none;
@@ -196,115 +176,6 @@
       justify-content: center;
       gap: 10px;
       width: 100%;
-    }
-
-    .btn-outline {
-      background: #f1f5f2;
-      color: var(--text-main);
-      border: 1.5px solid var(--border-color);
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      text-decoration: none;
-    }
-
-    .status-banner {
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .status-banner.pendente {
-      background: #fffbeb;
-      border: 1.5px solid var(--mactur-yellow);
-      color: #92400e;
-    }
-
-    .status-banner.ok {
-      background: var(--success-bg);
-      border: 1.5px solid #34d399;
-      color: var(--success-text);
-    }
-
-    .status-banner h4 { font-size: 0.9rem; font-weight: 800; text-transform: uppercase; }
-    .status-banner p { font-size: 0.78rem; font-weight: 600; margin-top: 2px; }
-
-    .bloqueio-box {
-      background: #f8fafc;
-      border: 2px dashed #cbd5e1;
-      border-radius: 12px;
-      padding: 25px 15px;
-      text-align: center;
-      color: var(--text-muted);
-    }
-
-    .bloqueio-box i {
-      font-size: 2.2rem;
-      color: #94a3b8;
-      margin-bottom: 10px;
-    }
-
-    .checklist-item {
-      background: #f9fbf9;
-      border: 1.5px solid var(--border-color);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .checklist-item-title {
-      font-size: 0.88rem;
-      font-weight: 800;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .toggle-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .btn-toggle {
-      padding: 10px;
-      border-radius: 8px;
-      border: 1.5px solid var(--border-color);
-      background: white;
-      font-weight: 800;
-      font-size: 0.82rem;
-      cursor: pointer;
-      color: var(--text-muted);
-      transition: all 0.15s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn-toggle.active-conforme {
-      background: var(--mactur-green);
-      border-color: var(--mactur-green);
-      color: white;
-    }
-
-    .btn-toggle.active-naoconforme {
-      background: var(--error-red);
-      border-color: var(--error-red);
-      color: white;
     }
 
     .active-trip-card {
@@ -345,13 +216,6 @@
       font-weight: 700;
       display: none;
     }
-
-    .alert-obs {
-      background: #fef2f2;
-      border: 1.5px solid var(--error-red);
-      padding: 12px;
-      border-radius: 10px;
-    }
   </style>
 </head>
 <body>
@@ -360,7 +224,7 @@
     <div class="app-header">
       <div>
         <h2>Mactur Ponto</h2>
-        <p>Checklist & Registro de Jornada</p>
+        <p>Registro de Jornada do Motorista</p>
       </div>
       <i class="fa-solid fa-bus-simple fa-2x" style="color: var(--mactur-yellow);"></i>
     </div>
@@ -390,40 +254,11 @@
         <button class="btn-logout" onclick="realizarLogout()"><i class="fa-solid fa-power-off"></i> Sair</button>
       </div>
 
-      <!-- SUB-TELA A: PAINEL PRINCIPAL -->
       <div id="viewPrincipal" class="section-body">
 
-        <div id="bannerChecklistPendente" class="status-banner pendente">
-          <div>
-            <h4><i class="fa-solid fa-triangle-exclamation"></i> Checklist Pendente</h4>
-            <p>Realize a vistoria do veículo para liberar o ponto.</p>
-          </div>
-          <a id="linkBannerChecklist" href="https://manutencao-mactur.vercel.app/login.html" onclick="irParaChecklistExterno(event)" class="btn-yellow" style="width:auto; padding:10px 14px; font-size:0.82rem;">
-            <i class="fa-solid fa-clipboard-check"></i> Fazer Checklist
-          </a>
-        </div>
-
-        <div id="bannerChecklistOk" class="status-banner ok" style="display:none;">
-          <div>
-            <h4><i class="fa-solid fa-circle-check"></i> Checklist Concluído</h4>
-            <p id="lblChecklistResumo">Veículo vistoriado e liberado.</p>
-          </div>
-          <a id="linkBannerNovoChecklist" href="https://manutencao-mactur.vercel.app/login.html" onclick="irParaChecklistExterno(event)" class="btn-outline" style="width:auto; padding:8px 12px; font-size:0.78rem;">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i> Novo
-          </a>
-        </div>
-
-        <div id="boxPontoBloqueado" class="bloqueio-box">
-          <i class="fa-solid fa-lock"></i>
-          <h4 style="color:#1c2b1e; margin-bottom:6px;">Registro de Ponto Bloqueado</h4>
-          <p style="font-size:0.85rem;">Conforme regra operacional, o primeiro ponto do dia só pode ser registrado após a conclusão do checklist do veículo.</p>
-          <a id="linkBloqueioChecklist" href="https://manutencao-mactur.vercel.app/login.html" onclick="irParaChecklistExterno(event)" class="btn-primary" style="margin-top:16px;">
-            <i class="fa-solid fa-clipboard-list"></i> Abrir Checklist do Veículo
-          </a>
-          <button type="button" class="btn-outline" style="margin-top:10px;" onclick="sincronizarRetornoChecklist()">
-            <i class="fa-solid fa-rotate"></i> Já Finalizei — Atualizar Status
-          </button>
-        </div>
+        <a id="linkChecklistManutencao" href="https://manutencao-mactur.vercel.app/login.html" onclick="irParaChecklistExterno(event)" class="btn-yellow">
+          <i class="fa-solid fa-clipboard-check"></i> Acessar Checklist / Manutenção
+        </a>
 
         <form id="formAberturaPonto" onsubmit="abrirPonto(event)" style="display:none; flex-direction:column; gap:15px;">
           <h3 style="font-size:1rem; font-weight:900; color:var(--mactur-green); text-transform:uppercase; border-bottom:2px solid var(--mactur-yellow); padding-bottom:6px;">
@@ -464,6 +299,14 @@
                 <option value="">Selecione o cliente primeiro...</option>
               </select>
             </div>
+            <div id="boxSentidoLinha" class="form-group" style="display:none;">
+              <label><i class="fa-solid fa-arrows-left-right"></i> Sentido *</label>
+              <select id="selectSentido" class="form-control">
+                <option value="">Selecione o Sentido...</option>
+                <option value="ENTRADA">ENTRADA</option>
+                <option value="RETORNO">RETORNO</option>
+              </select>
+            </div>
             <div id="boxTurnoInicioLinha" class="form-group" style="display:none;">
               <label><i class="fa-solid fa-clock"></i> Turno *</label>
               <select id="selectTurno" class="form-control">
@@ -496,6 +339,10 @@
             <div class="trip-detail-row" id="rowTripCliente" style="display:none;">
               <span>Cliente / Linha:</span>
               <strong id="lblTripClienteLinha">--</strong>
+            </div>
+            <div class="trip-detail-row" id="rowTripSentido" style="display:none;">
+              <span>Sentido:</span>
+              <strong id="lblTripSentido">--</strong>
             </div>
             <div class="trip-detail-row" id="rowTripTurno" style="display:none;">
               <span>Turno:</span>
@@ -537,55 +384,6 @@
         </div>
 
       </div>
-
-      <!-- SUB-TELA B: CHECKLIST -->
-      <div id="viewChecklist" class="section-body" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--mactur-yellow); padding-bottom:8px;">
-          <h3 style="font-size:1rem; font-weight:900; color:var(--mactur-green); text-transform:uppercase;">
-            <i class="fa-solid fa-clipboard-check"></i> Vistoria do Veículo
-          </h3>
-          <button type="button" class="btn-outline" style="width:auto; padding:6px 10px; font-size:0.78rem;" onclick="voltarTelaPrincipal()">
-            Voltar
-          </button>
-        </div>
-
-        <a id="linkViewChecklistExterno" href="https://manutencao-mactur.vercel.app/login.html" onclick="irParaChecklistExterno(event)" class="btn-yellow">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir Checklist Oficial (Retorna Aqui ao Finalizar)
-        </a>
-
-        <form id="formChecklist" onsubmit="salvarChecklist(event)" style="display:flex; flex-direction:column; gap:14px;">
-          <div class="form-group">
-            <label><i class="fa-solid fa-bus"></i> Prefixo do Veículo *</label>
-            <select id="chkVeiculo" class="form-control" required onchange="aoSelecionarVeiculoChecklist()">
-              <option value="">Carregando veículos...</option>
-            </select>
-          </div>
-
-          <div id="boxUltimoKmAbastecimento" class="km-ref-badge" style="display:none;">
-            <span><i class="fa-solid fa-gas-pump"></i> Último KM (Abastecimento):</span>
-            <strong id="lblUltimoKmAbastecimento">0 KM</strong>
-          </div>
-
-          <div class="form-group">
-            <label><i class="fa-solid fa-gauge-high"></i> KM da Vistoria *</label>
-            <input type="number" inputmode="numeric" id="chkKm" class="form-control" placeholder="Informe o KM atual" required oninput="validarKmChecklist()">
-            <span id="chkKmError" class="error-msg"><i class="fa-solid fa-circle-exclamation"></i> O KM deve ser igual ou maior ao último abastecimento (<span id="lblChkMinKm">0</span> KM)!</span>
-          </div>
-
-          <div id="listaItensChecklist" style="display:flex; flex-direction:column; gap:10px;"></div>
-
-          <div id="boxObservacaoChecklist" class="form-group">
-            <label id="lblObservacaoChecklist"><i class="fa-solid fa-comment-dots"></i> Observações (Opcional)</label>
-            <textarea id="chkObservacao" class="form-control" placeholder="Descreva qualquer avaria ou detalhe encontrado..."></textarea>
-            <span id="obsError" class="error-msg"><i class="fa-solid fa-circle-exclamation"></i> Como há item "Não Conforme", o preenchimento da observação é obrigatório!</span>
-          </div>
-
-          <button type="submit" id="btnSalvarChecklist" class="btn-primary">
-            <i class="fa-solid fa-check-double"></i> Concluir Checklist e Liberar Ponto
-          </button>
-        </form>
-      </div>
-
     </div>
   </div>
 
@@ -594,41 +392,14 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuaXVodHVqem9iaGZwdnNiemljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNDk2OTYsImV4cCI6MjEwNzYyNTY5Nn0.wGLx3arveAzSyNwLNmc0V3p2P3MJpo-EUZRElEq7CRQ';
     const CHECKLIST_URL = 'https://manutencao-mactur.vercel.app/login.html';
     const KEY_AGUARDANDO_RETORNO = 'mactur_aguardando_retorno_checklist';
-    const KEY_CHECKLIST_VALIDADO_HOJE = 'mactur_checklist_validado_hoje';
-    const MINUTOS_COMPENSACAO_CHECKLIST = 5;
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let motoristaLogado = null;
     let listaVeiculos = [];
     let listaClientes = [];
     let listaLinhas = [];
-    let checklistHoje = null;
     let pontoAbertoAtual = null;
     let ultimoKmAbastecimentoAtual = 0;
-
-    const ITENS_VISTORIA = [
-      { key: 'pneus', label: '1. Pneus (Calibragem / Estado)', icon: 'fa-circle-dot' },
-      { key: 'lataria', label: '2. Lataria e Retrovisores', icon: 'fa-bus' },
-      { key: 'nivel_fluidos', label: '3. Níveis de Fluidos (Freio/Direção)', icon: 'fa-oil-can' },
-      { key: 'nivel_oleo', label: '4. Nível de Óleo do Motor', icon: 'fa-droplet' },
-      { key: 'nivel_agua', label: '5. Nível de Água / Arrefecimento', icon: 'fa-temperature-half' },
-      { key: 'iluminacao_sinalizacao', label: '6. Iluminação e Sinalização', icon: 'fa-lightbulb' },
-      { key: 'limpadores', label: '7. Limpadores de Para-brisa', icon: 'fa-cloud-rain' },
-      { key: 'limpeza_organizacao', label: '8. Limpeza e Organização do Carro', icon: 'fa-broom' }
-    ];
-
-    let respostasChecklist = {};
-
-    function chaveDiaLocal(d = new Date()) {
-      const ano = d.getFullYear();
-      const mes = String(d.getMonth() + 1).padStart(2, '0');
-      const dia = String(d.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
-    }
-
-    function obterDataHoraAberturaCompensada(baseDate = new Date()) {
-      return new Date(baseDate.getTime() - MINUTOS_COMPENSACAO_CHECKLIST * 60 * 1000);
-    }
 
     function formatarHoraMinuto(dateObj) {
       return dateObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -669,55 +440,16 @@
       if (e) e.preventDefault();
       localStorage.setItem(KEY_AGUARDANDO_RETORNO, JSON.stringify({
         ts: Date.now(),
-        dia: chaveDiaLocal(),
         motorista_id: motoristaLogado?.id || null
       }));
       window.location.href = montarUrlChecklistExterno();
     }
 
-    function marcarRetornoValidadoHoje(dadosExtra = {}) {
-      localStorage.setItem(KEY_CHECKLIST_VALIDADO_HOJE, JSON.stringify({
-        dia: chaveDiaLocal(),
-        motorista_id: motoristaLogado?.id || null,
-        ts: Date.now(),
-        ...dadosExtra
-      }));
-    }
-
-    function lerRetornoValidadoHoje() {
-      try {
-        const raw = localStorage.getItem(KEY_CHECKLIST_VALIDADO_HOJE);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (parsed.dia !== chaveDiaLocal()) return null;
-        if (motoristaLogado?.id && parsed.motorista_id && String(parsed.motorista_id) !== String(motoristaLogado.id)) {
-          return null;
-        }
-        return parsed;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    async function sincronizarRetornoChecklist(exibirAviso = true) {
-      localStorage.removeItem(KEY_AGUARDANDO_RETORNO);
-      if (window.location.search) {
-        window.history.replaceState({}, document.title, obterUrlRetornoLimpa());
-      }
-      if (motoristaLogado) {
-        await carregarDadosBase();
-        await verificarEstadoOperacional(true);
-        if (exibirAviso) {
-          if (checklistHoje) {
-            alert('Checklist validado! Escolha o prefixo do veículo e abra o ponto.');
-          } else {
-            alert('Não encontramos checklist registrado hoje. Faça o checklist ou clique em Atualizar novamente.');
-          }
-        }
-      }
-    }
-
     function ehTipoComClienteLinha(tipo) {
+      return tipo === 'INICIO DE LINHA' || tipo === 'DESLOCAMENTO INICIO DE LINHA';
+    }
+
+    function exigeSentido(tipo) {
       return tipo === 'INICIO DE LINHA' || tipo === 'DESLOCAMENTO INICIO DE LINHA';
     }
 
@@ -730,27 +462,13 @@
     }
 
     window.onload = async () => {
-      renderizarItensChecklist();
-
       const params = new URLSearchParams(window.location.search);
       const veioDoChecklistParam = ['checklist_concluido', 'from_checklist', 'ok', 'concluido'].some(k => {
         const v = (params.get(k) || '').toLowerCase();
         return v === '1' || v === 'true' || v === 'sim' || v === 'ok' || v === 'concluido';
       }) || params.get('retorno') === '1' || Boolean(params.get('status_checklist'));
 
-      const aguardavaRaw = localStorage.getItem(KEY_AGUARDANDO_RETORNO);
-      let aguardavaRetorno = false;
-      if (aguardavaRaw) {
-        try {
-          const parsed = JSON.parse(aguardavaRaw);
-          aguardavaRetorno = parsed.dia === chaveDiaLocal();
-        } catch (_) {
-          aguardavaRetorno = true;
-        }
-      }
-
-      if (veioDoChecklistParam || aguardavaRetorno) {
-        marcarRetornoValidadoHoje({ viaRetorno: true });
+      if (veioDoChecklistParam || localStorage.getItem(KEY_AGUARDANDO_RETORNO)) {
         localStorage.removeItem(KEY_AGUARDANDO_RETORNO);
         if (window.location.search) {
           window.history.replaceState({}, document.title, obterUrlRetornoLimpa());
@@ -833,11 +551,8 @@
       document.getElementById('appScreen').style.display = 'block';
       document.getElementById('lblMotoristaNome').innerText = motoristaLogado.nome;
 
-      const urlChecklist = montarUrlChecklistExterno();
-      ['linkBannerChecklist', 'linkBannerNovoChecklist', 'linkBloqueioChecklist', 'linkViewChecklistExterno'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.href = urlChecklist;
-      });
+      const linkEl = document.getElementById('linkChecklistManutencao');
+      if (linkEl) linkEl.href = montarUrlChecklistExterno();
 
       await carregarDadosBase();
       await verificarEstadoOperacional();
@@ -883,9 +598,6 @@
         : '<option value="">Selecione o Prefixo...</option>' +
           listaVeiculos.map(v => `<option value="${v.id}">${v.prefixo}</option>`).join('');
 
-      const selV = document.getElementById('chkVeiculo');
-      if (selV) selV.innerHTML = optionsVeiculos;
-
       const selPontoV = document.getElementById('pontoVeiculoSelect');
       if (selPontoV) selPontoV.innerHTML = optionsVeiculos;
 
@@ -908,14 +620,8 @@
         return;
       }
       ultimoKmAbastecimentoAtual = await buscarUltimoKmVeiculo(veiculoId);
-      const kmBase = Math.max(
-        ultimoKmAbastecimentoAtual,
-        (checklistHoje && String(checklistHoje.veiculo_id) === String(veiculoId))
-          ? (Number(checklistHoje.km_vistoria) || 0)
-          : 0
-      );
-      if (kmBase > 0 && !document.getElementById('pontoKmInicial').value) {
-        document.getElementById('pontoKmInicial').value = kmBase;
+      if (ultimoKmAbastecimentoAtual > 0 && !document.getElementById('pontoKmInicial').value) {
+        document.getElementById('pontoKmInicial').value = ultimoKmAbastecimentoAtual;
       }
       validarKmPontoInicial();
     }
@@ -939,70 +645,15 @@
       return 0;
     }
 
-    async function aoSelecionarVeiculoChecklist() {
-      const veiculoId = document.getElementById('chkVeiculo').value;
-      const boxRef = document.getElementById('boxUltimoKmAbastecimento');
-      const lblRef = document.getElementById('lblUltimoKmAbastecimento');
-      const inputKm = document.getElementById('chkKm');
-
-      if (!veiculoId) {
-        ultimoKmAbastecimentoAtual = 0;
-        boxRef.style.display = 'none';
-        inputKm.removeAttribute('min');
-        validarKmChecklist();
-        return;
-      }
-
-      lblRef.innerText = 'Consultando...';
-      boxRef.style.display = 'flex';
-
-      ultimoKmAbastecimentoAtual = await buscarUltimoKmVeiculo(veiculoId);
-
-      if (ultimoKmAbastecimentoAtual > 0) {
-        lblRef.innerText = `${ultimoKmAbastecimentoAtual.toLocaleString('pt-BR')} KM`;
-        inputKm.min = ultimoKmAbastecimentoAtual;
-      } else {
-        lblRef.innerText = 'Sem registro anterior';
-        inputKm.removeAttribute('min');
-      }
-
-      validarKmChecklist();
-    }
-
-    function validarKmChecklist() {
-      const inputKm = document.getElementById('chkKm');
-      const errKm = document.getElementById('chkKmError');
-      const btnSalvar = document.getElementById('btnSalvarChecklist');
-      const kmDigitado = Number(inputKm.value) || 0;
-
-      if (ultimoKmAbastecimentoAtual > 0 && kmDigitado > 0 && kmDigitado < ultimoKmAbastecimentoAtual) {
-        inputKm.classList.add('input-invalid');
-        document.getElementById('lblChkMinKm').innerText = ultimoKmAbastecimentoAtual.toLocaleString('pt-BR');
-        errKm.style.display = 'block';
-        btnSalvar.disabled = true;
-        return false;
-      } else {
-        inputKm.classList.remove('input-invalid');
-        errKm.style.display = 'none';
-        btnSalvar.disabled = false;
-        return true;
-      }
-    }
-
     function validarKmPontoInicial() {
       const inputKm = document.getElementById('pontoKmInicial');
       const errKm = document.getElementById('pontoKmError');
       const btnAbrir = document.getElementById('btnAbrirPonto');
       const kmDigitado = Number(inputKm.value) || 0;
-      const veiculoSelecionadoId = document.getElementById('pontoVeiculoSelect')?.value;
-      const kmChecklistCompativel = (checklistHoje && String(checklistHoje.veiculo_id) === String(veiculoSelecionadoId))
-        ? (Number(checklistHoje.km_vistoria) || 0)
-        : 0;
-      const minKm = Math.max(ultimoKmAbastecimentoAtual, kmChecklistCompativel);
 
-      if (minKm > 0 && kmDigitado > 0 && kmDigitado < minKm) {
+      if (ultimoKmAbastecimentoAtual > 0 && kmDigitado > 0 && kmDigitado < ultimoKmAbastecimentoAtual) {
         inputKm.classList.add('input-invalid');
-        document.getElementById('lblPontoMinKm').innerText = minKm.toLocaleString('pt-BR');
+        document.getElementById('lblPontoMinKm').innerText = ultimoKmAbastecimentoAtual.toLocaleString('pt-BR');
         errKm.style.display = 'block';
         btnAbrir.disabled = true;
         return false;
@@ -1014,65 +665,7 @@
       }
     }
 
-    function registroEhDeHoje(reg) {
-      if (!reg) return false;
-      const hojeStr = chaveDiaLocal();
-      const candidatos = [reg.data_hora, reg.created_at, reg.data_checklist, reg.data].filter(Boolean);
-      if (candidatos.length === 0) return true;
-      return candidatos.some(val => {
-        const dt = new Date(val);
-        return !isNaN(dt.getTime()) && chaveDiaLocal(dt) === hojeStr;
-      });
-    }
-
-    async function verificarEstadoOperacional(forcarSincronizacao = false) {
-      checklistHoje = null;
-
-      try {
-        const { data: chksMotorista, error } = await _supabase
-          .from('checklists_veiculos')
-          .select('*')
-          .eq('motorista_id', motoristaLogado.id)
-          .order('id', { ascending: false })
-          .limit(10);
-
-        if (!error && Array.isArray(chksMotorista) && chksMotorista.length > 0) {
-          checklistHoje = chksMotorista.find(registroEhDeHoje) || null;
-        }
-
-        if (!checklistHoje && (forcarSincronizacao || lerRetornoValidadoHoje())) {
-          const { data: chksRecentes } = await _supabase
-            .from('checklists_veiculos')
-            .select('*')
-            .order('id', { ascending: false })
-            .limit(15);
-
-          const idsVeiculosGaragem = new Set(listaVeiculos.map(v => String(v.id)));
-          const candidatosHoje = (chksRecentes || []).filter(registroEhDeHoje);
-          checklistHoje = candidatosHoje.find(c => idsVeiculosGaragem.has(String(c.veiculo_id)))
-            || candidatosHoje[0]
-            || null;
-        }
-      } catch (err) {
-        console.warn('Erro ao consultar checklists_veiculos:', err);
-      }
-
-      const retornoValidado = lerRetornoValidadoHoje();
-      if (!checklistHoje && retornoValidado) {
-        checklistHoje = {
-          id: null,
-          motorista_id: motoristaLogado.id,
-          veiculo_id: retornoValidado.veiculo_id || null,
-          km_vistoria: retornoValidado.km_vistoria || 0,
-          status_geral: 'CONFORME',
-          validadoViaRetorno: true
-        };
-      }
-
-      if (checklistHoje && checklistHoje.veiculo_id) {
-        ultimoKmAbastecimentoAtual = await buscarUltimoKmVeiculo(checklistHoje.veiculo_id);
-      }
-
+    async function verificarEstadoOperacional() {
       const { data: pontosAbertos } = await _supabase
         .from('registros_ponto')
         .select('*')
@@ -1082,21 +675,14 @@
         .limit(1);
 
       pontoAbertoAtual = (pontosAbertos && pontosAbertos.length > 0) ? pontosAbertos[0] : null;
-
       atualizarInterfacePrincipal();
     }
 
     function atualizarInterfacePrincipal() {
-      const bannerPend = document.getElementById('bannerChecklistPendente');
-      const bannerOk = document.getElementById('bannerChecklistOk');
-      const boxBloq = document.getElementById('boxPontoBloqueado');
       const formAbertura = document.getElementById('formAberturaPonto');
       const boxAberto = document.getElementById('boxPontoAberto');
 
       if (pontoAbertoAtual) {
-        bannerPend.style.display = 'none';
-        bannerOk.style.display = 'flex';
-        boxBloq.style.display = 'none';
         formAbertura.style.display = 'none';
         boxAberto.style.display = 'flex';
 
@@ -1114,6 +700,13 @@
           document.getElementById('lblTripClienteLinha').innerText = `${cObj ? obterNomeRegistro(cObj) : ''} - ${lObj ? obterNomeRegistro(lObj) : ''}`;
         } else {
           document.getElementById('rowTripCliente').style.display = 'none';
+        }
+
+        if (pontoAbertoAtual.sentido) {
+          document.getElementById('rowTripSentido').style.display = 'flex';
+          document.getElementById('lblTripSentido').innerText = pontoAbertoAtual.sentido;
+        } else {
+          document.getElementById('rowTripSentido').style.display = 'none';
         }
 
         if (pontoAbertoAtual.turno) {
@@ -1138,180 +731,12 @@
       }
 
       boxAberto.style.display = 'none';
+      formAbertura.style.display = 'flex';
 
-      if (!checklistHoje) {
-        bannerPend.style.display = 'flex';
-        bannerOk.style.display = 'none';
-        boxBloq.style.display = 'block';
-        formAbertura.style.display = 'none';
-      } else {
-        bannerPend.style.display = 'none';
-        bannerOk.style.display = 'flex';
-        boxBloq.style.display = 'none';
-        formAbertura.style.display = 'flex';
-
-        const vChecklistObj = listaVeiculos.find(v => String(v.id) === String(checklistHoje.veiculo_id));
-        const nomeVeiculoChecklist = vChecklistObj ? vChecklistObj.prefixo : (checklistHoje.veiculo_id ? `ID ${checklistHoje.veiculo_id}` : 'Validado');
-        document.getElementById('lblChecklistResumo').innerText = `Checklist ${nomeVeiculoChecklist} (${checklistHoje.status_geral || 'CONFORME'}) — escolha o prefixo`;
-
-        const selPontoV = document.getElementById('pontoVeiculoSelect');
-        if (selPontoV && !selPontoV.value && vChecklistObj) {
-          selPontoV.value = String(vChecklistObj.id);
-        }
-
-        const veiculoAtivoId = selPontoV?.value || '';
-        const kmBase = Math.max(
-          ultimoKmAbastecimentoAtual,
-          (String(checklistHoje.veiculo_id) === String(veiculoAtivoId)) ? (Number(checklistHoje.km_vistoria) || 0) : 0
-        );
-        if (kmBase > 0 && !document.getElementById('pontoKmInicial').value) {
-          document.getElementById('pontoKmInicial').value = kmBase;
-        }
-        if (kmBase > 0) {
-          document.getElementById('pontoKmInicial').min = kmBase;
-        }
-        validarKmPontoInicial();
+      if (ultimoKmAbastecimentoAtual > 0) {
+        document.getElementById('pontoKmInicial').min = ultimoKmAbastecimentoAtual;
       }
-    }
-
-    function renderizarItensChecklist() {
-      const container = document.getElementById('listaItensChecklist');
-      respostasChecklist = {};
-
-      container.innerHTML = ITENS_VISTORIA.map(item => `
-        <div class="checklist-item">
-          <div class="checklist-item-title">
-            <i class="fa-solid ${item.icon}" style="color:var(--mactur-green);"></i> ${item.label}
-          </div>
-          <div class="toggle-group">
-            <button type="button" id="btn_${item.key}_OK" class="btn-toggle" onclick="marcarItemChecklist('${item.key}', 'CONFORME')">
-              <i class="fa-solid fa-check"></i> Conforme
-            </button>
-            <button type="button" id="btn_${item.key}_NOK" class="btn-toggle" onclick="marcarItemChecklist('${item.key}', 'NAO CONFORME')">
-              <i class="fa-solid fa-xmark"></i> Não Conforme
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function marcarItemChecklist(key, valor) {
-      respostasChecklist[key] = valor;
-
-      const btnOk = document.getElementById(`btn_${key}_OK`);
-      const btnNok = document.getElementById(`btn_${key}_NOK`);
-
-      btnOk.classList.remove('active-conforme');
-      btnNok.classList.remove('active-naoconforme');
-
-      if (valor === 'CONFORME') {
-        btnOk.classList.add('active-conforme');
-      } else {
-        btnNok.classList.add('active-naoconforme');
-      }
-
-      validarObrigatoriedadeObservacao();
-    }
-
-    function validarObrigatoriedadeObservacao() {
-      const temNaoConforme = Object.values(respostasChecklist).includes('NAO CONFORME');
-      const boxObs = document.getElementById('boxObservacaoChecklist');
-      const lblObs = document.getElementById('lblObservacaoChecklist');
-      const txtObs = document.getElementById('chkObservacao');
-
-      if (temNaoConforme) {
-        boxObs.classList.add('alert-obs');
-        lblObs.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--error-red);"></i> Observação Obrigatória (Descreva a avaria) *';
-        lblObs.style.color = 'var(--error-red)';
-        txtObs.required = true;
-      } else {
-        boxObs.classList.remove('alert-obs');
-        lblObs.innerHTML = '<i class="fa-solid fa-comment-dots"></i> Observações (Opcional)';
-        lblObs.style.color = 'var(--text-muted)';
-        txtObs.required = false;
-        document.getElementById('obsError').style.display = 'none';
-      }
-      return temNaoConforme;
-    }
-
-    function abrirTelaChecklist() {
-      irParaChecklistExterno(null);
-    }
-
-    function voltarTelaPrincipal() {
-      document.getElementById('viewChecklist').style.display = 'none';
-      document.getElementById('viewPrincipal').style.display = 'flex';
-    }
-
-    async function salvarChecklist(e) {
-      e.preventDefault();
-
-      if (!validarKmChecklist()) {
-        alert(`O KM da vistoria deve ser igual ou maior que o último KM registrado no abastecimento (${ultimoKmAbastecimentoAtual.toLocaleString('pt-BR')} KM).`);
-        return;
-      }
-
-      for (const item of ITENS_VISTORIA) {
-        if (!respostasChecklist[item.key]) {
-          alert(`Por favor, marque "Conforme" ou "Não Conforme" no item: ${item.label}`);
-          return;
-        }
-      }
-
-      const temNaoConforme = validarObrigatoriedadeObservacao();
-      const observacao = document.getElementById('chkObservacao').value.trim();
-
-      if (temNaoConforme && !observacao) {
-        document.getElementById('obsError').style.display = 'block';
-        document.getElementById('chkObservacao').focus();
-        alert('Atenção: Você marcou um ou mais itens como "Não Conforme". Preencha o campo de observação para concluir.');
-        return;
-      }
-
-      const btn = document.getElementById('btnSalvarChecklist');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando Vistoria...';
-
-      try {
-        const payload = {
-          motorista_id: motoristaLogado.id,
-          veiculo_id: parseInt(document.getElementById('chkVeiculo').value),
-          km_vistoria: parseInt(document.getElementById('chkKm').value),
-          pneus: respostasChecklist.pneus,
-          lataria: respostasChecklist.lataria,
-          nivel_fluidos: respostasChecklist.nivel_fluidos,
-          nivel_oleo: respostasChecklist.nivel_oleo,
-          nivel_agua: respostasChecklist.nivel_agua,
-          iluminacao_sinalizacao: respostasChecklist.iluminacao_sinalizacao,
-          limpadores: respostasChecklist.limpadores,
-          limpeza_organizacao: respostasChecklist.limpeza_organizacao,
-          observacao: observacao || null,
-          status_geral: temNaoConforme ? 'COM AVARIA' : 'CONFORME'
-        };
-
-        const { data, error } = await _supabase
-          .from('checklists_veiculos')
-          .insert([payload])
-          .select()
-          .single();
-
-        if (error) throw error;
-
-        checklistHoje = data;
-        marcarRetornoValidadoHoje({
-          veiculo_id: data.veiculo_id,
-          km_vistoria: data.km_vistoria
-        });
-        alert('Checklist registrado com sucesso! Registro de ponto liberado.');
-        voltarTelaPrincipal();
-        atualizarInterfacePrincipal();
-
-      } catch (err) {
-        alert('Erro ao salvar checklist: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-check-double"></i> Concluir Checklist e Liberar Ponto';
-      }
+      validarKmPontoInicial();
     }
 
     function aoMudarTipoDeslocamento() {
@@ -1319,6 +744,8 @@
       const boxCL = document.getElementById('boxClienteLinha');
       const selC = document.getElementById('selectCliente');
       const selL = document.getElementById('selectLinha');
+      const boxSentido = document.getElementById('boxSentidoLinha');
+      const selSentido = document.getElementById('selectSentido');
       const boxTurno = document.getElementById('boxTurnoInicioLinha');
       const selTurno = document.getElementById('selectTurno');
 
@@ -1332,6 +759,15 @@
         selL.required = false;
         selC.value = '';
         selL.value = '';
+      }
+
+      if (exigeSentido(tipo)) {
+        boxSentido.style.display = 'flex';
+        selSentido.required = true;
+      } else {
+        boxSentido.style.display = 'none';
+        selSentido.required = false;
+        selSentido.value = '';
       }
 
       if (exigeTurno(tipo)) {
@@ -1369,10 +805,6 @@
 
     async function abrirPonto(e) {
       e.preventDefault();
-      if (!checklistHoje) {
-        alert('Realize o checklist do veículo antes de abrir o ponto.');
-        return;
-      }
 
       const veiculoIdSelecionado = parseInt(document.getElementById('pontoVeiculoSelect').value);
       if (!veiculoIdSelecionado) {
@@ -1390,11 +822,18 @@
       const precisaClienteLinha = ehTipoComClienteLinha(tipo);
       const clienteId = precisaClienteLinha ? parseInt(document.getElementById('selectCliente').value) : null;
       const linhaId = precisaClienteLinha ? parseInt(document.getElementById('selectLinha').value) : null;
+      const precisaSentido = exigeSentido(tipo);
+      const sentido = precisaSentido ? document.getElementById('selectSentido').value : null;
       const precisaTurno = exigeTurno(tipo);
       const turno = precisaTurno ? document.getElementById('selectTurno').value : null;
 
       if (precisaClienteLinha && (!clienteId || !linhaId)) {
         alert('Selecione o Cliente e a Linha.');
+        return;
+      }
+
+      if (precisaSentido && !sentido) {
+        alert('Selecione o Sentido (ENTRADA ou RETORNO).');
         return;
       }
 
@@ -1408,16 +847,16 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Registrando...';
 
       try {
-        const horaAberturaCompensada = obterDataHoraAberturaCompensada(new Date());
+        const horaAbertura = new Date();
 
         const payload = {
           motorista_id: motoristaLogado.id,
           veiculo_id: veiculoIdSelecionado,
-          checklist_id: checklistHoje.id || null,
-          data_hora_abertura: horaAberturaCompensada.toISOString(),
+          data_hora_abertura: horaAbertura.toISOString(),
           tipo_deslocamento: tipo,
           cliente_id: clienteId,
           linha_id: linhaId,
+          sentido: sentido,
           turno: turno,
           km_inicial: kmInicial,
           status: 'ABERTO'
@@ -1433,8 +872,9 @@
 
         pontoAbertoAtual = {
           ...data,
+          sentido: data.sentido ?? sentido,
           turno: data.turno ?? turno,
-          data_hora_abertura: data.data_hora_abertura || horaAberturaCompensada.toISOString()
+          data_hora_abertura: data.data_hora_abertura || horaAbertura.toISOString()
         };
         document.getElementById('formAberturaPonto').reset();
         aoMudarTipoDeslocamento();
@@ -1484,10 +924,6 @@
           .eq('id', pontoAbertoAtual.id);
 
         if (error) throw error;
-
-        if (checklistHoje && String(checklistHoje.veiculo_id) === String(pontoAbertoAtual.veiculo_id)) {
-          checklistHoje.km_vistoria = kmFinal;
-        }
 
         pontoAbertoAtual = null;
         document.getElementById('formFechamentoPonto').reset();
