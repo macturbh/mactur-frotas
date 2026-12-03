@@ -2638,6 +2638,12 @@
         <div class="form-group">
           <label>Tipo de Etapa</label>
           <select id="pontoModalTipoEtapa">
+            <option value="DESLOCAMENTO CASA/BASE">DESLOCAMENTO CASA/BASE</option>
+            <option value="DESLOCAMENTO GARAGEM">DESLOCAMENTO GARAGEM</option>
+            <option value="DESLOCAMENTO INICIO DE LINHA">DESLOCAMENTO INICIO DE LINHA</option>
+            <option value="INICIO DE LINHA">INICIO DE LINHA</option>
+            <option value="DESLOCAMENTO FINAL DE LINHA">DESLOCAMENTO FINAL DE LINHA</option>
+            <option value="DESLOCAMENTO ABASTECIMENTO">DESLOCAMENTO ABASTECIMENTO</option>
             <option value="DESLOCAMENTO INICIAL">DESLOCAMENTO INICIAL</option>
             <option value="ROTA">ROTA</option>
             <option value="DESLOCAMENTO FINAL">DESLOCAMENTO FINAL</option>
@@ -3427,12 +3433,13 @@
             rowsTratadas = rows.map(r => ({
               motorista_id: converterInteiro(r.motorista_id),
               veiculo_id: converterInteiro(r.veiculo_id),
-              data_hora_abertura: formatarDataParaSupabase(r.data_hora_abertura),
-              data_hora_fechamento: formatarDataParaSupabase(r.data_hora_fechamento),
+              data_hora_abertura: formatarDataPontoParaSupabase(r.data_hora_abertura),
+              data_hora_fechamento: formatarDataPontoParaSupabase(r.data_hora_fechamento),
               km_inicial: converterInteiro(r.km_inicial),
               km_final: converterInteiro(r.km_final),
               qtd_passageiros: converterInteiro(r.qtd_passageiros),
-              tipo_etapa: r.tipo_etapa ? String(r.tipo_etapa).trim().toUpperCase() : 'ROTA',
+              tipo_deslocamento: (r.tipo_deslocamento || r.tipo_etapa) ? String(r.tipo_deslocamento || r.tipo_etapa).trim().toUpperCase() : 'INICIO DE LINHA',
+              tipo_etapa: (r.tipo_etapa || r.tipo_deslocamento) ? String(r.tipo_etapa || r.tipo_deslocamento).trim().toUpperCase() : 'INICIO DE LINHA',
               rota: r.rota ? String(r.rota).trim() : null,
               status: r.status ? String(r.status).trim().toUpperCase() : (r.data_hora_fechamento ? 'FECHADO' : 'ABERTO'),
               observacao: r.observacao ? String(r.observacao).trim() : null
@@ -4415,12 +4422,14 @@
       aplicarPermissoesInterface();
 
       try {
-        const [v, u, g, a, p] = await Promise.all([
+        const [v, u, g, a, p, cli, lin] = await Promise.all([
           supabaseClient.from('veiculos').select('*'),
           supabaseClient.from('usuarios').select('*'),
           supabaseClient.from('garagens').select('*'),
           buscarTodosRegistros('abastecimentos'),
-          buscarTodosRegistros('registros_ponto').catch(() => [])
+          buscarTodosRegistros('registros_ponto').catch(() => []),
+          (async () => { try { return await supabaseClient.from('clientes').select('*'); } catch { return { data: [] }; } })(),
+          (async () => { try { return await supabaseClient.from('linhas').select('*'); } catch { return { data: [] }; } })()
         ]);
 
         if (v.error) throw v.error;
@@ -4432,6 +4441,8 @@
         cacheDadosGlobais.garagens = g.data || [];
         rawAbastecimentos = a || [];
         rawRegistrosPonto = p || [];
+        rawClientes = cli?.data || [];
+        rawLinhas = lin?.data || [];
 
         await carregarTransferencias();
         await carregarAuditoria(true);
@@ -4751,6 +4762,114 @@
     }
 
     /* ============================================================
+       CONVERSÃO DE FUSO HORÁRIO (BRASÍLIA) EXCLUSIVA PARA PONTO
+       ============================================================ */
+    function parseDataPontoBrasilia(valor) {
+      if (!valor) return null;
+      if (valor instanceof Date) return isNaN(valor.getTime()) ? null : valor;
+      const str = String(valor).trim();
+
+      const regexBr = /^(\d{2})\/(\d{2})\/(\d{4})(?:[,\s]+(\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+      const mBr = str.match(regexBr);
+      if (mBr) {
+        return new Date(`${mBr[3]}-${mBr[2]}-${mBr[1]}T${mBr[4] || '00'}:${mBr[5] || '00'}:${mBr[6] || '00'}-03:00`);
+      }
+
+      if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str)) {
+        return new Date(str.replace(' ', 'T') + '-03:00');
+      }
+
+      const d = new Date(str.replace(' ', 'T'));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatarDataHoraPontoBrasilia(valor) {
+      const d = parseDataPontoBrasilia(valor);
+      if (!d) return valor ? String(valor) : '';
+      return d.toLocaleString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function formatarDataPontoStrBrasilia(valor) {
+      const d = parseDataPontoBrasilia(valor);
+      if (!d) return '';
+      return d.toLocaleDateString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    }
+
+    function formatarHoraPontoStrBrasilia(valor) {
+      const d = parseDataPontoBrasilia(valor);
+      if (!d) return '';
+      return d.toLocaleTimeString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatarDatetimeLocalPontoBrasilia(valor) {
+      const d = parseDataPontoBrasilia(valor);
+      if (!d) return '';
+      const partes = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).formatToParts(d);
+      const get = (t) => partes.find(p => p.type === t)?.value || '00';
+      return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+    }
+
+    function formatarDataPontoParaSupabase(valor) {
+      if (valor === null || valor === undefined || valor === '') return null;
+      if (typeof valor === 'number') {
+        const utc_days = Math.floor(valor - 25569);
+        const date_info = new Date(utc_days * 86400 * 1000);
+        const fractional_day = valor - Math.floor(valor);
+        let total_seconds = Math.round(fractional_day * 86400);
+        const hours = Math.floor(total_seconds / 3600);
+        total_seconds %= 3600;
+        const minutes = Math.floor(total_seconds / 60);
+        const seconds = total_seconds % 60;
+        date_info.setUTCHours(hours, minutes, seconds);
+        return date_info.toISOString();
+      }
+      const d = parseDataPontoBrasilia(valor);
+      return d ? d.toISOString() : null;
+    }
+
+    function obterDescricaoClienteLinhaPonto(reg) {
+      const partes = [];
+      if (reg.cliente_id) {
+        const cli = rawClientes.find(c => String(c.id) === String(reg.cliente_id));
+        partes.push(cli ? cli.nome : `Cliente #${reg.cliente_id}`);
+      }
+      if (reg.linha_id) {
+        const lin = rawLinhas.find(l => String(l.id) === String(reg.linha_id));
+        if (lin) {
+          partes.push(`${lin.nome}${lin.turno ? ' (' + lin.turno + ')' : ''}`);
+        } else {
+          partes.push(`Linha #${reg.linha_id}`);
+        }
+      }
+      if (partes.length > 0) return partes.join(' • ');
+      return reg.rota || reg.linha || reg.cliente || reg.observacao || '';
+    }
+
+    /* ============================================================
        CRUD COMPLETO - REGISTRO DE PONTO (NOVO, EDITAR, EXCLUIR)
        ============================================================ */
     function abrirModalPonto(id = null) {
@@ -4785,13 +4904,18 @@
         document.getElementById('pontoIdHidden').value = reg.id;
         document.getElementById('pontoModalMotoristaId').value = String(reg.motorista_id || '');
         document.getElementById('pontoModalVeiculoId').value = String(reg.veiculo_id || '');
-        document.getElementById('pontoModalAbertura').value = formatarParaDatetimeLocal(reg.data_hora_abertura);
-        document.getElementById('pontoModalFechamento').value = formatarParaDatetimeLocal(reg.data_hora_fechamento);
+        document.getElementById('pontoModalAbertura').value = formatarDatetimeLocalPontoBrasilia(reg.data_hora_abertura);
+        document.getElementById('pontoModalFechamento').value = formatarDatetimeLocalPontoBrasilia(reg.data_hora_fechamento);
         document.getElementById('pontoModalKmInicial').value = reg.km_inicial ?? '';
         document.getElementById('pontoModalKmFinal').value = reg.km_final ?? '';
         document.getElementById('pontoModalPassageiros').value = reg.qtd_passageiros ?? '';
-        document.getElementById('pontoModalTipoEtapa').value = reg.tipo_etapa || 'ROTA';
-        document.getElementById('pontoModalRota').value = reg.rota || reg.linha || '';
+        const etapaAtualModal = reg.tipo_deslocamento || reg.tipo_etapa || 'INICIO DE LINHA';
+        const selEtapaModal = document.getElementById('pontoModalTipoEtapa');
+        if (![...selEtapaModal.options].some(o => o.value === etapaAtualModal)) {
+          selEtapaModal.add(new Option(etapaAtualModal, etapaAtualModal));
+        }
+        selEtapaModal.value = etapaAtualModal;
+        document.getElementById('pontoModalRota').value = reg.rota || reg.linha || obterDescricaoClienteLinhaPonto(reg);
         document.getElementById('pontoModalStatus').value = reg.status || (reg.data_hora_fechamento ? 'FECHADO' : 'ABERTO');
         document.getElementById('pontoModalObservacao').value = reg.observacao || '';
         renderizarCamposExtrasModal('camposExtrasPonto', reg, camposFixos);
@@ -4844,11 +4968,12 @@
         ...extras,
         motorista_id: motoristaId,
         veiculo_id: veiculoId,
-        data_hora_abertura: formatarDataParaSupabase(abertura),
-        data_hora_fechamento: fechamento ? formatarDataParaSupabase(fechamento) : null,
+        data_hora_abertura: formatarDataPontoParaSupabase(abertura),
+        data_hora_fechamento: fechamento ? formatarDataPontoParaSupabase(fechamento) : null,
         km_inicial: kmInicial,
         km_final: kmFinal,
         qtd_passageiros: qtdPassageiros,
+        tipo_deslocamento: tipoEtapa,
         tipo_etapa: tipoEtapa,
         rota: rota || null,
         status,
@@ -4937,27 +5062,28 @@
     }
 
     function classificarTipoEtapaPonto(reg) {
-      const bruto = removerAcentos(String(
-        reg.tipo_etapa || reg.etapa || reg.tipo_registro || reg.tipo || reg.categoria || reg.atividade || reg.observacao || ''
-      )).toUpperCase().trim();
+      const textoOriginal = String(
+        reg.tipo_deslocamento || reg.tipo_etapa || reg.etapa || reg.tipo_registro || reg.tipo || reg.categoria || reg.atividade || ''
+      ).trim();
+      const bruto = removerAcentos(textoOriginal).toUpperCase();
 
-      const temRotaInfo = Boolean(reg.rota || reg.linha || reg.cliente || reg.itinerario);
+      const temRotaInfo = Boolean(reg.rota || reg.linha || reg.cliente || reg.itinerario || reg.linha_id || reg.cliente_id);
 
       if (bruto.includes('DESLOC')) {
-        if (bruto.includes('INIC') || bruto.includes('IDA') || bruto.includes('GARAGEM')) {
-          return { categoria: 'DESLOCAMENTO', subtipo: 'DESLOCAMENTO_INICIAL', label: 'Deslocamento Inicial' };
+        if (bruto.includes('INIC') || bruto.includes('IDA') || bruto.includes('GARAGEM') || bruto.includes('CASA') || bruto.includes('BASE')) {
+          return { categoria: 'DESLOCAMENTO', subtipo: 'DESLOCAMENTO_INICIAL', label: textoOriginal || 'Deslocamento Inicial' };
         }
         if (bruto.includes('FIN') || bruto.includes('VOLTA') || bruto.includes('RETORNO')) {
-          return { categoria: 'DESLOCAMENTO', subtipo: 'DESLOCAMENTO_FINAL', label: 'Deslocamento Final' };
+          return { categoria: 'DESLOCAMENTO', subtipo: 'DESLOCAMENTO_FINAL', label: textoOriginal || 'Deslocamento Final' };
         }
-        return { categoria: 'DESLOCAMENTO', subtipo: 'DESLOCAMENTO', label: 'Deslocamento' };
+        return { categoria: 'DESLOCAMENTO', subtipo: 'DESLOCAMENTO', label: textoOriginal || 'Deslocamento' };
       }
 
       if (bruto.includes('ROTA') || bruto.includes('VIAGEM') || bruto.includes('LINHA') || bruto.includes('FRETAMENTO') || bruto.includes('RODOVIARIO') || temRotaInfo) {
-        return { categoria: 'ROTA', subtipo: 'ROTA', label: 'Em Rota' };
+        return { categoria: 'ROTA', subtipo: 'ROTA', label: textoOriginal || 'Em Rota' };
       }
 
-      return { categoria: 'OUTRO', subtipo: 'ETAPA', label: bruto || 'Jornada / Etapa' };
+      return { categoria: 'OUTRO', subtipo: 'ETAPA', label: textoOriginal || 'Jornada / Etapa' };
     }
 
     function formatarDuracaoDetalhada(ms) {
@@ -5135,7 +5261,7 @@
           const texto = removerAcentos([u.nome, u.funcao, garagemFunc.nome].join(' ')).toUpperCase();
           const bateRota = rawRegistrosPonto.some(r =>
             String(r.motorista_id) === String(u.id) &&
-            removerAcentos([r.rota, r.linha, r.observacao].join(' ')).toUpperCase().includes(buscaGeral)
+            removerAcentos([r.tipo_deslocamento, r.tipo_etapa, r.rota, r.linha, r.observacao, obterDescricaoClienteLinhaPonto(r)].join(' ')).toUpperCase().includes(buscaGeral)
           );
           if (!texto.includes(buscaGeral) && !bateRota) return false;
         }
@@ -5148,7 +5274,7 @@
       const funcionariosBase = obterFuncionariosFiltradosPonto();
       const idsPermitidos = new Set(funcionariosBase.map(u => String(u.id)));
       const agora = Date.now();
-      const hojeStr = new Date().toLocaleDateString('pt-BR');
+      const hojeStr = formatarDataPontoStrBrasilia(new Date());
       const filtroPref = removerAcentos(document.getElementById('filtroPrefixoPonto')?.value || '').toUpperCase().trim();
       const buscaGeral = removerAcentos(document.getElementById('buscaPonto')?.value || '').toUpperCase().trim();
       const ordem = document.getElementById('ordemPonto')?.value || 'INICIO_ASC';
@@ -5174,9 +5300,9 @@
       rawRegistrosPonto.forEach(r => {
         if (!r.data_hora_abertura) return;
         if ((pontoGaragemSelecionada !== 'TODOS' || pontoServicoSelecionado !== 'TODOS') && !idsPermitidos.has(String(r.motorista_id))) return;
-        const dIni = new Date(r.data_hora_abertura);
-        if (isNaN(dIni.getTime())) return;
-        if (dIni.toLocaleDateString('pt-BR') === hojeStr) {
+        const dIni = parseDataPontoBrasilia(r.data_hora_abertura);
+        if (!dIni) return;
+        if (formatarDataPontoStrBrasilia(dIni) === hojeStr) {
           if (r.data_hora_fechamento) {
             minAcumuladosHoje += calcularMinutosRegistro(r);
           } else {
@@ -5194,16 +5320,16 @@
         if (tipoInfo.categoria === 'ROTA') totalEmRota += 1;
         if (tipoInfo.categoria === 'DESLOCAMENTO') totalEmDesloc += 1;
 
-        const dIni = new Date(reg.data_hora_abertura);
-        const tsAbertura = dIni.getTime();
+        const dIni = parseDataPontoBrasilia(reg.data_hora_abertura);
+        const tsAbertura = dIni ? dIni.getTime() : 0;
         const diffMs = Math.max(0, agora - tsAbertura);
 
         let minFechadosHojeMotorista = 0;
         rawRegistrosPonto.forEach(r2 => {
           if (String(r2.motorista_id) !== String(reg.motorista_id)) return;
           if (!r2.data_hora_abertura || !r2.data_hora_fechamento) return;
-          const d2 = new Date(r2.data_hora_abertura);
-          if (!isNaN(d2.getTime()) && d2.toLocaleDateString('pt-BR') === hojeStr) {
+          const d2 = parseDataPontoBrasilia(r2.data_hora_abertura);
+          if (d2 && formatarDataPontoStrBrasilia(d2) === hojeStr) {
             minFechadosHojeMotorista += calcularMinutosRegistro(r2);
           }
         });
@@ -5265,7 +5391,7 @@
         const funcaoFunc = item.funcObj?.funcao || 'Motorista';
         const servicoFunc = item.funcObj?.servico || '';
         const prefixoVeiculo = item.vObj ? `${item.vObj.prefixo} (${item.vObj.placa || ''})` : (item.reg.veiculo_id ? `Veículo ID ${item.reg.veiculo_id}` : 'Sem veículo');
-        const rotaInfo = item.reg.rota || item.reg.linha || item.reg.cliente || item.reg.observacao || '';
+        const rotaInfo = obterDescricaoClienteLinhaPonto(item.reg);
 
         let badgeClass = 'badge-tipo-outro';
         let iconClass = 'fa-clock';
@@ -5277,10 +5403,8 @@
           iconClass = 'fa-route';
         }
 
-        const horaRealIni = formatarDataHoraReal(item.reg.data_hora_abertura);
-        const partesIni = horaRealIni.split(',');
-        const dataIniStr = partesIni[0] || item.dIni.toLocaleDateString('pt-BR');
-        const horaIniStr = partesIni[1] ? partesIni[1].trim().slice(0, 5) : item.dIni.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const dataIniStr = formatarDataPontoStrBrasilia(item.reg.data_hora_abertura);
+        const horaIniStr = formatarHoraPontoStrBrasilia(item.reg.data_hora_abertura);
         const alertaLongoClass = item.diffMs >= 6 * 3600000 ? 'alerta-longo' : '';
 
         return `
@@ -5344,23 +5468,29 @@
 
     function calcularMinutosRegistro(reg) {
       if (!reg.data_hora_abertura || !reg.data_hora_fechamento) return 0;
-      const ini = new Date(reg.data_hora_abertura).getTime();
-      const fim = new Date(reg.data_hora_fechamento).getTime();
-      if (isNaN(ini) || isNaN(fim) || fim <= ini) return 0;
+      const dIni = parseDataPontoBrasilia(reg.data_hora_abertura);
+      const dFim = parseDataPontoBrasilia(reg.data_hora_fechamento);
+      if (!dIni || !dFim) return 0;
+      const ini = dIni.getTime();
+      const fim = dFim.getTime();
+      if (fim <= ini) return 0;
       return Math.round((fim - ini) / 60000);
     }
 
     function calcularMinutosNoturnosRegistro(reg) {
       if (!reg.data_hora_abertura || !reg.data_hora_fechamento) return 0;
-      const ini = new Date(reg.data_hora_abertura).getTime();
-      const fim = new Date(reg.data_hora_fechamento).getTime();
-      if (isNaN(ini) || isNaN(fim) || fim <= ini) return 0;
+      const dIni = parseDataPontoBrasilia(reg.data_hora_abertura);
+      const dFim = parseDataPontoBrasilia(reg.data_hora_fechamento);
+      if (!dIni || !dFim) return 0;
+      const ini = dIni.getTime();
+      const fim = dFim.getTime();
+      if (fim <= ini) return 0;
 
       let minNoturnos = 0;
       const passo = 60000;
       for (let t = ini; t < fim; t += passo) {
-        const d = new Date(t);
-        const h = d.getHours();
+        const horaStr = formatarHoraPontoStrBrasilia(new Date(t));
+        const h = Number(horaStr.split(':')[0]);
         if (h >= 22 || h < 5) {
           minNoturnos += 1;
         }
@@ -5383,11 +5513,14 @@
     function obterAnoReferenciaPonto() {
       const match = rawRegistrosPonto.find(r => {
         if (!r.data_hora_abertura) return false;
-        const d = new Date(r.data_hora_abertura);
-        return !isNaN(d.getTime()) && String(d.getMonth() + 1).padStart(2, '0') === pontoMesSelecionado;
+        const dataBr = formatarDataPontoStrBrasilia(r.data_hora_abertura);
+        if (!dataBr) return false;
+        const [, mesBr] = dataBr.split('/');
+        return mesBr === pontoMesSelecionado;
       });
       if (match) {
-        return new Date(match.data_hora_abertura).getFullYear();
+        const dataBr = formatarDataPontoStrBrasilia(match.data_hora_abertura);
+        return Number(dataBr.split('/')[2]);
       }
       return new Date().getFullYear();
     }
@@ -5442,11 +5575,12 @@
         .filter(r => {
           if (String(r.motorista_id) !== String(funcId)) return false;
           if (!r.data_hora_abertura) return false;
-          const d = new Date(r.data_hora_abertura);
-          if (isNaN(d.getTime())) return false;
-          return String(d.getMonth() + 1).padStart(2, '0') === mesStr && d.getFullYear() === anoNum;
+          const dataBr = formatarDataPontoStrBrasilia(r.data_hora_abertura);
+          if (!dataBr) return false;
+          const [, mBr, aBr] = dataBr.split('/');
+          return mBr === mesStr && Number(aBr) === anoNum;
         })
-        .sort((a, b) => new Date(a.data_hora_abertura).getTime() - new Date(b.data_hora_abertura).getTime());
+        .sort((a, b) => (parseDataPontoBrasilia(a.data_hora_abertura)?.getTime() || 0) - (parseDataPontoBrasilia(b.data_hora_abertura)?.getTime() || 0));
 
       const temAberto = registrosMes.some(r => String(r.status || '').toUpperCase() === 'ABERTO' || !r.data_hora_fechamento);
 
@@ -5457,8 +5591,9 @@
       let totalPax = 0;
 
       registrosMes.forEach(r => {
-        const dIni = new Date(r.data_hora_abertura);
-        const diaNum = dIni.getDate();
+        const dIni = parseDataPontoBrasilia(r.data_hora_abertura);
+        const dataBr = formatarDataPontoStrBrasilia(r.data_hora_abertura);
+        const diaNum = Number(dataBr.split('/')[0]);
         if (!diasMap[diaNum]) {
           diasMap[diaNum] = {
             dia: diaNum,
@@ -5480,20 +5615,16 @@
         const abertoR = String(r.status || '').toUpperCase() === 'ABERTO' || !r.data_hora_fechamento;
         const tipoInfo = classificarTipoEtapaPonto(r);
 
-        const strAbReal = formatarDataHoraReal(r.data_hora_abertura);
-        const horaAbertura = strAbReal.includes(',')
-          ? strAbReal.split(',')[1].trim().slice(0, 5)
-          : dIni.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        const strFechReal = r.data_hora_fechamento ? formatarDataHoraReal(r.data_hora_fechamento) : '';
+        const horaAbertura = formatarHoraPontoStrBrasilia(r.data_hora_abertura);
         const horaFechamento = r.data_hora_fechamento
-          ? (strFechReal.includes(',') ? strFechReal.split(',')[1].trim().slice(0, 5) : new Date(r.data_hora_fechamento).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))
+          ? formatarHoraPontoStrBrasilia(r.data_hora_fechamento)
           : 'ABERTO';
 
         diasMap[diaNum].etapas.push({
           abertura: horaAbertura,
           fechamento: horaFechamento,
           aberto: abertoR,
-          tsAbertura: dIni.getTime(),
+          tsAbertura: dIni ? dIni.getTime() : 0,
           categoria: tipoInfo.categoria,
           subtipo: tipoInfo.subtipo,
           label: tipoInfo.label
@@ -5551,13 +5682,15 @@
           ? '<span class="badge-status badge-aberto">ABERTO</span>'
           : '<span class="badge-status badge-fechado">FECHADO</span>';
         const kmStr = `${r.km_inicial ?? '--'} → ${r.km_final ?? '--'}`;
+        const etapaNome = r.tipo_deslocamento || r.tipo_etapa || '';
+        const descRota = obterDescricaoClienteLinhaPonto(r);
         return `
           <tr>
             <td>${r.id}</td>
-            <td>${formatarDataHoraReal(r.data_hora_abertura)}</td>
-            <td>${r.data_hora_fechamento ? formatarDataHoraReal(r.data_hora_fechamento) : '<em>Em aberto</em>'}</td>
+            <td>${formatarDataHoraPontoBrasilia(r.data_hora_abertura)}</td>
+            <td>${r.data_hora_fechamento ? formatarDataHoraPontoBrasilia(r.data_hora_fechamento) : '<em>Em aberto</em>'}</td>
             <td><strong>${obterPrefixoVeiculo(r.veiculo_id)}</strong></td>
-            <td>${r.tipo_etapa || ''} ${r.rota ? '• ' + r.rota : ''}</td>
+            <td>${etapaNome} ${descRota ? '• ' + descRota : ''}</td>
             <td>${kmStr}</td>
             <td>${r.qtd_passageiros ?? 0}</td>
             <td>${badge}</td>
