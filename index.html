@@ -977,6 +977,11 @@
       background-color: #f8fafc;
     }
 
+    .tabela-folha tfoot td {
+      background-color: #eef1ee;
+      font-weight: 900;
+    }
+
     .folha-totais-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -2378,7 +2383,7 @@
               <div class="filter-pills-bar" style="margin-bottom:0;">
                 <label><i class="fa-solid fa-clock"></i> Jornada/Dia:</label>
                 <div class="filter-select-group">
-                  <input type="number" id="pontoJornadaHoras" value="8" min="1" max="16" step="0.5" onchange="renderizarPainelPonto()" title="Carga horária diária de referência (horas)">
+                  <input type="number" id="pontoJornadaHoras" value="7.33" min="1" max="16" step="0.01" onchange="renderizarPainelPonto()" title="Carga horária diária de referência (horas)">
                   <span style="font-size:0.78rem; font-weight:800; color:var(--text-muted);">h/dia</span>
                 </div>
               </div>
@@ -2473,7 +2478,7 @@
             <div class="card-header no-print">
               <div>
                 <h3><i class="fa-solid fa-file-signature" style="color:var(--mactur-green-dark);"></i> Folha de Ponto Mensal para Assinatura</h3>
-                <small style="color:var(--text-muted); font-weight:700;">Etapas organizadas em sequência operacional: Deslocamento Inicial → Rotas / Etapas Intermediárias → Deslocamento Final</small>
+                <small style="color:var(--text-muted); font-weight:700;">Etapas capturadas pelos descritivos do ponto: 1ª desloc. início de linha até casa/base, garagem ou abastecimento; 2ª retorno casa/base; 3ª desloc. início de linha até início de linha; 4ª início de linha até casa/base; 5ª desloc. início de linha até casa/base. Passe o mouse sobre uma etapa para ver os registros capturados nela.</small>
               </div>
               <div class="action-toolbar">
                 <button class="btn btn-yellow" onclick="imprimirFolhaPonto()">
@@ -2519,40 +2524,39 @@
                 <table class="tabela-folha">
                   <thead>
                     <tr class="folha-titulo-banner">
-                      <th colspan="17">CONTROLE DE PONTO — DESLOCAMENTO INICIAL AO FINAL DA ROTA</th>
+                      <th colspan="17">CONTROLE DE PONTO — M O V I M E N T A Ç Ã O</th>
                     </tr>
                     <tr class="folha-col-grupo">
                       <th rowspan="2">DATA</th>
                       <th rowspan="2">SEMANA</th>
-                      <th colspan="2">ETAPA 1<br><span style="font-size:0.6rem; font-weight:700;">DESLOC. INICIAL</span></th>
-                      <th colspan="2">ETAPA 2<br><span style="font-size:0.6rem; font-weight:700;">ROTA 1</span></th>
-                      <th colspan="2">ETAPA 3<br><span style="font-size:0.6rem; font-weight:700;">ROTA 2 / INT.</span></th>
-                      <th colspan="2">ETAPA 4<br><span style="font-size:0.6rem; font-weight:700;">ROTA 3 / INT.</span></th>
-                      <th colspan="2">ETAPA 5<br><span style="font-size:0.6rem; font-weight:700;">ROTA 4 / INT.</span></th>
-                      <th colspan="2">ETAPA 6<br><span style="font-size:0.6rem; font-weight:700;">ROTA 5 / INT.</span></th>
-                      <th colspan="2">ETAPA 7<br><span style="font-size:0.6rem; font-weight:700;">DESLOC. FINAL</span></th>
-                      <th rowspan="2">HS TRAB</th>
+                      <th colspan="2">ETAPA 1</th>
+                      <th colspan="2">ETAPA 2</th>
+                      <th colspan="2">ETAPA 3</th>
+                      <th colspan="2">ETAPA 4</th>
+                      <th colspan="2">ETAPA 5</th>
+                      <th rowspan="2">TOTAL<br>HS TRAB</th>
+                      <th rowspan="2">JORNADA</th>
+                      <th rowspan="2">HORAS EXTRAS<br><span style="font-size:0.6rem; font-weight:700;">50%</span></th>
+                      <th rowspan="2">H. FALTAS</th>
+                      <th rowspan="2">AD. NOTURNO</th>
                     </tr>
                     <tr class="folha-sub-etapa">
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
-                      <th>INÍCIO</th>
-                      <th>FIM</th>
+                      <th>Ent.</th>
+                      <th>Saída</th>
+                      <th>Ent.</th>
+                      <th>Saída</th>
+                      <th>Ent.</th>
+                      <th>Saída</th>
+                      <th>Ent.</th>
+                      <th>Saída</th>
+                      <th>Ent.</th>
+                      <th>Saída</th>
                     </tr>
                   </thead>
                   <tbody id="tabelaFolhaMensal">
                     <tr><td colspan="17" style="text-align:center;">Selecione um funcionário acima para gerar a folha mensal.</td></tr>
                   </tbody>
+                  <tfoot id="rodapeFolhaMensal"></tfoot>
                 </table>
               </div>
 
@@ -4467,6 +4471,9 @@
       } else if (tabela === 'transferencias_veiculos') {
         dadosExportar = rawTransferencias.map(t => ({
           ...t,
+          data_solicitacao: formatarDataHoraUtcParaBrasilia(t.data_solicitacao),
+          data_resposta: t.data_resposta ? formatarDataHoraUtcParaBrasilia(t.data_resposta) : t.data_resposta,
+          conferido_em: t.conferido_em ? formatarDataHoraUtcParaBrasilia(t.conferido_em) : t.conferido_em,
           veiculo_prefixo: obterPrefixoVeiculo(t.veiculo_id),
           garagem_origem_nome: obterNomeGaragem(t.garagem_origem_id),
           garagem_destino_nome: obterNomeGaragem(t.garagem_destino_id)
@@ -4489,7 +4496,10 @@
           alert('Acesso restrito ao desenvolvedor.');
           return;
         }
-        dadosExportar = rawAuditoria;
+        dadosExportar = rawAuditoria.map(l => ({
+          ...l,
+          data_hora: formatarDataHoraUtcParaBrasilia(l.data_hora)
+        }));
       }
 
       if (!dadosExportar || dadosExportar.length === 0) {
@@ -5207,7 +5217,7 @@
         return `
           <tr>
             <td>${t.id}</td>
-            <td>${formatarDataHoraReal(t.data_solicitacao)}</td>
+            <td>${formatarDataHoraUtcParaBrasilia(t.data_solicitacao)}</td>
             <td>${descVeiculo}</td>
             <td><strong>${origem}</strong> → <strong>${destino}</strong></td>
             <td>${kmInfo}</td>
@@ -7103,49 +7113,332 @@
       return new Date().getFullYear();
     }
 
+    // Colunas de totais da folha (planilha IMPRESSÃO: Total Hs Trab | Jornada
+    // 07:20 | Horas Extras 50% | H.faltas | AD.NOTURNO). Na planilha essas
+    // colunas não tinham fórmula por dia, só a soma no rodapé; aqui o cálculo
+    // é direto: em dia trabalhado, extras = Hs Trab acima da jornada e
+    // faltas = jornada acima das Hs Trab. Dia sem ponto não gera falta.
+    // Ad. noturno = minutos trabalhados entre 22h e 5h (cálculo do sistema).
+    function calcularColunasFolhaDia(minTrab, minNoturno, minJornadaDia, trabalhou) {
+      if (!trabalhou) {
+        return { minTrab: 0, minJornada: 0, minExtras: 0, minFaltas: 0, minNoturno: 0 };
+      }
+      const saldo = minTrab - minJornadaDia;
+      return {
+        minTrab,
+        minJornada: minJornadaDia,
+        minExtras: Math.max(0, saldo),
+        minFaltas: Math.max(0, -saldo),
+        minNoturno: minNoturno || 0
+      };
+    }
+
+    // Captura das etapas da folha EXATAMENTE pelos descritivos definidos
+    // pelo usuário em 16/12/2026 (máquina de estados, etapas 1 -> 5):
+    //   ETAPA 1: abre DESLOCAMENTO INICIO DE LINHA (~3h-4h, seg a sex);
+    //            fecha DESLOCAMENTO CASA/BASE, DESLOCAMENTO GARAGEM ou
+    //            DESLOCAMENTO ABASTECIMENTO.
+    //   ETAPA 2: abre e fecha DESLOCAMENTO CASA/BASE (um único registro é
+    //            a etapa inteira: Ent. = abertura dele, Saída = fechamento
+    //            dele — é o retorno curto da manhã).
+    //   ETAPA 3: abre DESLOCAMENTO INICIO DE LINHA (~12h-14h, seg a sex);
+    //            fecha INICIO DE LINHA.
+    //   ETAPA 4: abre INICIO DE LINHA; fecha DESLOCAMENTO CASA/BASE.
+    //   ETAPA 5: abre DESLOCAMENTO INICIO DE LINHA; fecha DESLOCAMENTO
+    //            CASA/BASE (normalmente após as 00h, mas o fechamento fica
+    //            na linha do dia de abertura, pois o agrupamento do dia é
+    //            pela abertura — ver agregarPontoFuncionarioMes).
+    // Ent. = abertura do registro que abre; Saída = fechamento do registro
+    // que fecha. Registros de outros tipos entre o abre e o fecha fazem
+    // parte da etapa (tooltip), sem mudar Ent./Saída. Etapa ausente é
+    // normal: avança para a etapa cujo ABRE casa com o próximo registro;
+    // a sequência manda e as janelas de horário são só apoio com
+    // tolerância larga (sábado os horários mudam). Registro fora das
+    // etapas capturadas não inventa etapa: continua nos lançamentos
+    // individuais e nas HS TRAB (soma dos registros) e conta como
+    // excedente para o "*" da folha.
     function organizarEtapasParaFolha(etapasDia) {
-      const slots = new Array(7).fill(null);
+      const slots = new Array(5).fill(null);
+      slots.excedentes = 0;
       if (!etapasDia || etapasDia.length === 0) return slots;
 
-      const ordenadas = [...etapasDia].sort((a, b) => a.tsAbertura - b.tsAbertura);
+      const DIL = 'DESLOCAMENTO INICIO DE LINHA';
+      const IL = 'INICIO DE LINHA';
+      const DCB = 'DESLOCAMENTO CASA/BASE';
+      const DEFINICAO = [
+        { abre: DIL, fecha: [DCB, 'DESLOCAMENTO GARAGEM', 'DESLOCAMENTO ABASTECIMENTO'] },
+        { abre: DCB, fecha: [DCB] },
+        { abre: DIL, fecha: [IL] },
+        { abre: IL, fecha: [DCB] },
+        { abre: DIL, fecha: [DCB] }
+      ];
+      const MARCOS = [DIL, IL, DCB, 'DESLOCAMENTO GARAGEM', 'DESLOCAMENTO ABASTECIMENTO'];
 
-      if (ordenadas.length === 1) {
-        const unica = ordenadas[0];
-        if (unica.subtipo === 'DESLOCAMENTO_FINAL') {
-          slots[6] = unica;
-        } else {
-          slots[0] = unica;
+      const tipoDe = et => removerAcentos(String(et.tipoBruto || et.label || ''))
+        .toUpperCase().replace(/\s+/g, ' ').trim();
+      const horaDe = et => {
+        const m = String(et.abertura || '').match(/^(\d{1,2})/);
+        return m ? Number(m[1]) : null;
+      };
+
+      const ordenadas = [...etapasDia].sort((a, b) =>
+        (a.tsAbertura - b.tsAbertura) || (Number(a.id || 0) - Number(b.id || 0)));
+
+      // Qual etapa um registro de abertura inicia, a partir da etapa
+      // mínima permitida (a sequência nunca volta). Retorna -1 se o tipo
+      // não abre nenhuma etapa restante.
+      function etapaQueAbre(tipo, hora, etapaMinima) {
+        if (tipo === DCB) return etapaMinima <= 1 ? 1 : -1;
+        if (tipo === IL) return etapaMinima <= 3 ? 3 : -1;
+        if (tipo === DIL) {
+          if (etapaMinima >= 4) return 4;
+          if (etapaMinima === 3) return 4;
+          if (etapaMinima === 2) return (hora !== null && hora >= 17) ? 4 : 2;
+          if (etapaMinima === 1) return (hora !== null && hora >= 17) ? 4 : 2;
+          // Início do dia: madrugada = etapa 1, meio do dia = etapa 3,
+          // noite = etapa 5. Janelas largas; sábado continua caindo certo.
+          if (hora === null || hora < 9) return 0;
+          return hora >= 17 ? 4 : 2;
         }
-        return slots;
+        return -1;
       }
 
-      const primeiro = ordenadas[0];
-      const ultimo = ordenadas[ordenadas.length - 1];
-      const temDeslocFinalExplicito = ultimo.subtipo === 'DESLOCAMENTO_FINAL';
-      const temDeslocInicialExplicito = primeiro.subtipo === 'DESLOCAMENTO_INICIAL';
-
-      if (temDeslocInicialExplicito || temDeslocFinalExplicito || ordenadas.length >= 2) {
-        slots[0] = primeiro;
-        const encerrarNaEtapa7 = temDeslocFinalExplicito || (ordenadas.length >= 3 && ultimo.categoria === 'DESLOCAMENTO');
-
-        if (encerrarNaEtapa7) {
-          slots[6] = ultimo;
-          const intermediarias = ordenadas.slice(1, ordenadas.length - 1);
-          intermediarias.forEach((et, idx) => {
-            if (idx < 5) {
-              slots[idx + 1] = et;
-            }
-          });
-        } else {
-          ordenadas.slice(1).forEach((et, idx) => {
-            if (idx < 6) {
-              slots[idx + 1] = et;
-            }
-          });
-        }
+      function podeInterromper(idxEtapa, tipo, hora) {
+        if (hora === null) return true;
+        if (tipo === IL) return hora >= 12;
+        if (tipo === DIL) return idxEtapa === 0 ? hora >= 9 : hora >= 17;
+        return true;
       }
 
+      let i = 0;
+      let etapaMinima = 0;
+      let pendentes = []; // registros neutros aguardando a próxima etapa
+
+      while (i < ordenadas.length) {
+        const et = ordenadas[i];
+        const tipo = tipoDe(et);
+
+        if (!MARCOS.includes(tipo)) { pendentes.push(et); i++; continue; }
+
+        const idxEtapa = etapaQueAbre(tipo, horaDe(et), etapaMinima);
+        if (idxEtapa < 0) {
+          // Marco de fechamento sem etapa aberta, ou sobrando após a
+          // etapa 5: não inventa etapa, conta como excedente.
+          slots.excedentes++;
+          i++;
+          continue;
+        }
+
+        const def = DEFINICAO[idxEtapa];
+        const registros = [...pendentes, et];
+        pendentes = [];
+        i++;
+
+        let registroFecha = null;
+        if (idxEtapa === 1) {
+          // Etapa 2: o mesmo registro CASA/BASE abre e fecha.
+          registroFecha = et;
+        } else {
+          while (i < ordenadas.length) {
+            const prox = ordenadas[i];
+            const tipoProx = tipoDe(prox);
+            if (def.fecha.includes(tipoProx)) {
+              registros.push(prox);
+              registroFecha = prox;
+              i++;
+              break;
+            }
+            // Novo marco de abertura de etapa posterior sem o fechamento
+            // desta: encerra aqui e deixa o registro para a próxima etapa.
+            // A janela evita que um INICIO DE LINHA da manhã (interno à
+            // etapa 1) ou um DESLOCAMENTO INICIO DE LINHA interno às
+            // etapas 3/4 quebre a etapa antes da hora.
+            if (MARCOS.includes(tipoProx) &&
+                etapaQueAbre(tipoProx, horaDe(prox), idxEtapa + 1) >= 0 &&
+                podeInterromper(idxEtapa, tipoProx, horaDe(prox))) break;
+            registros.push(prox);
+            i++;
+          }
+        }
+
+        const ultimo = registros[registros.length - 1];
+        const aberto = registros.some(r => r.aberto);
+        slots[idxEtapa] = {
+          abertura: et.abertura,
+          fechamento: aberto ? 'ABERTO' : (registroFecha || ultimo).fechamento,
+          aberto,
+          registros,
+          label: registros.map(r =>
+            `${r.label || r.tipoBruto || 'Registro'} ${r.abertura}-${r.fechamento}`).join(' • ')
+        };
+        etapaMinima = idxEtapa + 1;
+      }
+
+      // Neutros que nunca entraram numa etapa contam como excedentes.
+      slots.excedentes += pendentes.length;
       return slots;
+    }
+
+
+    // Virada de meia-noite da etapa 5 (correção do usuário em 16/12/2026):
+    // o fechamento da etapa 5 é um registro separado DESLOCAMENTO
+    // CASA/BASE cuja ABERTURA já cai após a meia-noite (ex.: abre 00:02
+    // e fecha 00:40 do dia seguinte). Pela data de abertura ele cairia
+    // no dia seguinte e viraria uma etapa 2 indevida, com a etapa 5
+    // fechando no registro anterior. Regra: se a etapa 5 de um dia ficou
+    // sem o fechamento CASA/BASE e o primeiro registro do dia seguinte é
+    // DESLOCAMENTO CASA/BASE aberto na madrugada (antes das 3h, ou seja,
+    // antes de qualquer etapa 1 daquele dia), esse registro é o
+    // fechamento da etapa 5 do dia anterior: a Saída da etapa 5 passa a
+    // ser o fechamento dele, na linha do dia anterior, e os minutos
+    // (HS TRAB e Ad. Noturno), km e passageiros dele contam nesse dia.
+    // Sem etapa 5 aberta na noite anterior, nada é capturado e o registro
+    // segue a regra normal do dia dele. O ajuste é só da folha: resumo,
+    // lançamentos individuais e dashboard continuam pela data de
+    // abertura, como antes.
+    function ajustarViradaEtapa5Folha(funcId, mesStr, anoNum, agreg) {
+      const DCB = 'DESLOCAMENTO CASA/BASE';
+      const DIL = 'DESLOCAMENTO INICIO DE LINHA';
+      const HORA_LIMITE_MADRUGADA = 3; // abertura antes das 3h
+      const tipoDe = et => removerAcentos(String(et.tipoBruto || et.label || ''))
+        .toUpperCase().replace(/\s+/g, ' ').trim();
+      const horaDe = et => {
+        const m = String(et.abertura || '').match(/^(\d{1,2})/);
+        return m ? Number(m[1]) : null;
+      };
+      const ordenar = lista => [...lista].sort((a, b) =>
+        (a.tsAbertura - b.tsAbertura) || (Number(a.id || 0) - Number(b.id || 0)));
+
+      // Cópia dos dias para não alterar o agregado usado nas outras telas.
+      const diasMap = {};
+      Object.values(agreg.diasMap).forEach(d => {
+        diasMap[d.dia] = { ...d, etapas: [...d.etapas] };
+      });
+      const totais = {
+        totalMinTrab: agreg.totalMinTrab,
+        totalMinNoturno: agreg.totalMinNoturno,
+        totalKm: agreg.totalKm,
+        totalPax: agreg.totalPax
+      };
+      const diasNoMes = new Date(anoNum, Number(mesStr), 0).getDate();
+
+      function etapa5SemFechamento(dia) {
+        const info = diasMap[dia];
+        if (!info) return false;
+        const slots = organizarEtapasParaFolha(info.etapas);
+        const e5 = slots[4];
+        return Boolean(e5) && !e5.registros.some(r => tipoDe(r) === DCB);
+      }
+      function somarNoDia(info, et, sinal) {
+        info.minTrab += sinal * (et.minutos || 0);
+        info.minNoturno += sinal * (et.minNoturno || 0);
+        info.km += sinal * (et.km || 0);
+        info.pax += sinal * (et.pax || 0);
+      }
+      function somarNosTotais(et, sinal) {
+        totais.totalMinTrab += sinal * (et.minutos || 0);
+        totais.totalMinNoturno += sinal * (et.minNoturno || 0);
+        totais.totalKm += sinal * (et.km || 0);
+        totais.totalPax += sinal * (et.pax || 0);
+      }
+      // Primeiro registro do dia, se for o fechamento de madrugada.
+      function fechamentoMadrugada(etapas) {
+        if (!etapas || etapas.length === 0) return null;
+        const primeiro = ordenar(etapas)[0];
+        const hora = horaDe(primeiro);
+        return (tipoDe(primeiro) === DCB && hora !== null && hora < HORA_LIMITE_MADRUGADA)
+          ? primeiro : null;
+      }
+      function converterRegistro(r) {
+        const dIni = parseDataPontoBrasilia(r.data_hora_abertura);
+        const dFim = r.data_hora_fechamento ? parseDataPontoBrasilia(r.data_hora_fechamento) : null;
+        const kmIni = Number(r.km_inicial);
+        const kmFim = Number(r.km_final);
+        const tipoInfo = classificarTipoEtapaPonto(r);
+        return {
+          id: r.id,
+          abertura: formatarHoraPontoStrBrasilia(r.data_hora_abertura),
+          fechamento: r.data_hora_fechamento ? formatarHoraPontoStrBrasilia(r.data_hora_fechamento) : 'ABERTO',
+          aberto: String(r.status || '').toUpperCase() === 'ABERTO' || !r.data_hora_fechamento,
+          tsAbertura: dIni ? dIni.getTime() : 0,
+          tsFechamento: dFim ? dFim.getTime() : 0,
+          minutos: calcularMinutosRegistro(r),
+          minNoturno: calcularMinutosNoturnosRegistro(r),
+          km: (!isNaN(kmIni) && !isNaN(kmFim) && kmFim >= kmIni) ? (kmFim - kmIni) : 0,
+          pax: Number(r.qtd_passageiros) > 0 ? Number(r.qtd_passageiros) : 0,
+          tipoBruto: removerAcentos(String(r.tipo_deslocamento || r.tipo_etapa || '')).toUpperCase().trim(),
+          categoria: tipoInfo.categoria,
+          subtipo: tipoInfo.subtipo,
+          label: tipoInfo.label
+        };
+      }
+      // Registros do funcionário fora do mês exibido (virada de mês),
+      // se estiverem carregados.
+      const registrosFuncionario = registrosPontoPorMotorista.get(String(funcId)) ||
+        rawRegistrosPonto.filter(r => String(r.motorista_id) === String(funcId));
+      function etapasDaData(dataAlvo) {
+        return registrosFuncionario
+          .filter(r => r.data_hora_abertura &&
+            formatarDataPontoStrBrasilia(r.data_hora_abertura) === dataAlvo)
+          .map(converterRegistro);
+      }
+      const fmtData = (dia, mes, ano) =>
+        `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`;
+
+      // Dia 1º: fechamento de madrugada da etapa 5 do mês anterior sai
+      // da folha deste mês (se der para confirmar a etapa 5 anterior).
+      const fechaDia1 = fechamentoMadrugada(diasMap[1]?.etapas);
+      if (fechaDia1) {
+        const ultimoDiaMesAnterior = new Date(anoNum, Number(mesStr) - 1, 0);
+        const etapasAnterior = ordenar(etapasDaData(fmtData(
+          ultimoDiaMesAnterior.getDate(),
+          ultimoDiaMesAnterior.getMonth() + 1,
+          ultimoDiaMesAnterior.getFullYear())));
+        const candidatos = etapasAnterior.map((et, idx) => ({ et, idx }))
+          .filter(x => tipoDe(x.et) === DIL && (horaDe(x.et) ?? 0) >= 17);
+        const idxDilNoite = candidatos.length ? candidatos[candidatos.length - 1].idx : undefined;
+        const e5AnteriorAberta = idxDilNoite !== undefined &&
+          !etapasAnterior.slice(idxDilNoite + 1).some(et => tipoDe(et) === DCB);
+        if (e5AnteriorAberta) {
+          diasMap[1].etapas = diasMap[1].etapas.filter(et => et !== fechaDia1);
+          somarNoDia(diasMap[1], fechaDia1, -1);
+          somarNosTotais(fechaDia1, -1);
+          if (diasMap[1].etapas.length === 0) delete diasMap[1];
+        }
+      }
+
+      // Viradas dentro do mês, noite após noite.
+      for (let dia = 1; dia < diasNoMes; dia++) {
+        if (!etapa5SemFechamento(dia)) continue;
+        const fecha = fechamentoMadrugada(diasMap[dia + 1]?.etapas);
+        if (!fecha) continue;
+        diasMap[dia + 1].etapas = diasMap[dia + 1].etapas.filter(et => et !== fecha);
+        somarNoDia(diasMap[dia + 1], fecha, -1);
+        if (diasMap[dia + 1].etapas.length === 0) delete diasMap[dia + 1];
+        diasMap[dia].etapas.push(fecha);
+        somarNoDia(diasMap[dia], fecha, +1);
+      }
+
+      // Último dia do mês: fechamento no dia 1º do mês seguinte entra
+      // na etapa 5 deste mês, se o registro estiver carregado.
+      if (etapa5SemFechamento(diasNoMes)) {
+        const primeiroDiaMesSeguinte = new Date(anoNum, Number(mesStr), 1);
+        const fecha = fechamentoMadrugada(etapasDaData(fmtData(
+          primeiroDiaMesSeguinte.getDate(),
+          primeiroDiaMesSeguinte.getMonth() + 1,
+          primeiroDiaMesSeguinte.getFullYear())));
+        if (fecha) {
+          diasMap[diasNoMes].etapas.push(fecha);
+          somarNoDia(diasMap[diasNoMes], fecha, +1);
+          somarNosTotais(fecha, +1);
+        }
+      }
+
+      return {
+        diasMap,
+        diasTrabalhados: Object.values(diasMap).filter(d => d.etapas.length > 0).length,
+        ...totais
+      };
     }
 
     function agregarPontoFuncionarioMes(funcId, mesStr, anoNum) {
@@ -7199,11 +7492,19 @@
           ? formatarHoraPontoStrBrasilia(r.data_hora_fechamento)
           : 'ABERTO';
 
+        const dFimEtapa = r.data_hora_fechamento ? parseDataPontoBrasilia(r.data_hora_fechamento) : null;
         diasMap[diaNum].etapas.push({
+          id: r.id,
           abertura: horaAbertura,
           fechamento: horaFechamento,
           aberto: abertoR,
           tsAbertura: dIni ? dIni.getTime() : 0,
+          tsFechamento: dFimEtapa ? dFimEtapa.getTime() : 0,
+          minutos: minR,
+          minNoturno: minN,
+          km: kmR,
+          pax: paxR,
+          tipoBruto: removerAcentos(String(r.tipo_deslocamento || r.tipo_etapa || '')).toUpperCase().trim(),
           categoria: tipoInfo.categoria,
           subtipo: tipoInfo.subtipo,
           label: tipoInfo.label
@@ -7931,6 +8232,8 @@
         document.getElementById('folhaFuncCargo').innerText = '--';
         document.getElementById('folhaFuncGaragem').innerText = '--';
         tbodyFolha.innerHTML = '<tr><td colspan="17" style="text-align:center;">Selecione um funcionário acima para gerar a folha mensal.</td></tr>';
+        const rodapeVazio = document.getElementById('rodapeFolhaMensal');
+        if (rodapeVazio) rodapeVazio.innerHTML = '';
         document.getElementById('folhaTotDias').innerText = '0';
         document.getElementById('folhaTotHoras').innerText = '00:00';
         document.getElementById('folhaTotNoturno').innerText = '00:00';
@@ -7941,7 +8244,8 @@
 
       const garagemFunc = obterGaragemFuncionario(funcObj);
       const agreg = agregarPontoFuncionarioMes(funcObj.id, pontoMesSelecionado, anoRef);
-      const jornadaHorasDia = Math.max(0.5, Number(document.getElementById('pontoJornadaHoras')?.value) || 8);
+      const folhaAjustada = ajustarViradaEtapa5Folha(funcObj.id, pontoMesSelecionado, anoRef, agreg);
+      const jornadaHorasDia = Math.max(0.5, Number(document.getElementById('pontoJornadaHoras')?.value) || 7.33);
       const minJornadaDia = Math.round(jornadaHorasDia * 60);
 
       document.getElementById('folhaEmpresaNome').innerText =
@@ -7958,6 +8262,7 @@
 
       let linhasHtml = '';
       let saldoMinMensal = 0;
+      const totaisFolha = { minTrab: 0, minJornada: 0, minExtras: 0, minFaltas: 0, minNoturno: 0 };
 
       for (let dia = 1; dia <= diasNoMes; dia++) {
         const dataDia = new Date(anoRef, mesIdx, dia);
@@ -7966,15 +8271,15 @@
         const dataStr = `${String(dia).padStart(2, '0')}/${pontoMesSelecionado}/${anoRef}`;
         const diaSemNome = diasSemanaPt[diaSemIdx];
 
-        const infoDia = agreg.diasMap[dia];
+        const infoDia = folhaAjustada.diasMap[dia];
         const slotsEtapas = organizarEtapasParaFolha(infoDia?.etapas);
         let etapasHtml = '';
 
-        for (let e = 0; e < 7; e++) {
+        for (let e = 0; e < 5; e++) {
           const etapaObj = slotsEtapas[e];
           if (etapaObj) {
             const estiloAberto = etapaObj.aberto ? 'color:#991b1b; font-weight:900;' : 'font-weight:700;';
-            const tituloTooltip = etapaObj.label ? `title="${etapaObj.label}"` : '';
+            const tituloTooltip = etapaObj.label ? `title="${String(etapaObj.label).replace(/"/g, '&quot;')}"` : '';
             etapasHtml += `
               <td style="font-weight:700;" ${tituloTooltip}>${etapaObj.abertura}</td>
               <td style="${estiloAberto}" ${tituloTooltip}>${etapaObj.fechamento}</td>
@@ -7984,36 +8289,66 @@
           }
         }
 
+        const colunasDia = calcularColunasFolhaDia(
+          infoDia ? infoDia.minTrab : 0,
+          infoDia ? infoDia.minNoturno : 0,
+          minJornadaDia,
+          Boolean(infoDia)
+        );
+        totaisFolha.minTrab += colunasDia.minTrab;
+        totaisFolha.minJornada += colunasDia.minJornada;
+        totaisFolha.minExtras += colunasDia.minExtras;
+        totaisFolha.minFaltas += colunasDia.minFaltas;
+        totaisFolha.minNoturno += colunasDia.minNoturno;
+
+        const totaisDiaHtml = `
+              <td${slotsEtapas.excedentes ? ` title="+${slotsEtapas.excedentes} registro(s) fora das etapas capturadas, contando nas HS TRAB e nos lançamentos individuais"` : ''}><strong>${formatarMinutosHHMM(colunasDia.minTrab)}${slotsEtapas.excedentes ? ' *' : ''}</strong></td>
+              <td>${infoDia ? formatarMinutosHHMM(colunasDia.minJornada) : ''}</td>
+              <td>${formatarMinutosHHMM(colunasDia.minExtras)}</td>
+              <td>${formatarMinutosHHMM(colunasDia.minFaltas)}</td>
+              <td>${formatarMinutosHHMM(colunasDia.minNoturno)}</td>`;
+
         if (!infoDia) {
           linhasHtml += `
             <tr class="${ehFds ? 'dia-fds' : ''}">
               <td>${dataStr}</td>
               <td>${diaSemNome}</td>
               ${etapasHtml}
-              <td>00:00</td>
+              ${totaisDiaHtml}
             </tr>
           `;
         } else {
-          const saldoDia = infoDia.minTrab - minJornadaDia;
-          saldoMinMensal += saldoDia;
+          saldoMinMensal += infoDia.minTrab - minJornadaDia;
 
           linhasHtml += `
             <tr class="${ehFds ? 'dia-fds' : ''}">
               <td><strong>${dataStr}</strong></td>
               <td>${diaSemNome}</td>
               ${etapasHtml}
-              <td><strong>${formatarMinutosHHMM(infoDia.minTrab)}</strong></td>
+              ${totaisDiaHtml}
             </tr>
           `;
         }
       }
 
       tbodyFolha.innerHTML = linhasHtml;
-      document.getElementById('folhaTotDias').innerText = agreg.diasTrabalhados;
-      document.getElementById('folhaTotHoras').innerText = formatarMinutosHHMM(agreg.totalMinTrab);
-      document.getElementById('folhaTotNoturno').innerText = formatarMinutosHHMM(agreg.totalMinNoturno);
+      const rodapeFolha = document.getElementById('rodapeFolhaMensal');
+      if (rodapeFolha) {
+        rodapeFolha.innerHTML = `
+          <tr>
+            <td colspan="12" style="text-align:right;">TOTAIS DO MÊS</td>
+            <td>${formatarMinutosHHMM(totaisFolha.minTrab)}</td>
+            <td>${formatarMinutosHHMM(totaisFolha.minJornada)}</td>
+            <td>${formatarMinutosHHMM(totaisFolha.minExtras)}</td>
+            <td>${formatarMinutosHHMM(totaisFolha.minFaltas)}</td>
+            <td>${formatarMinutosHHMM(totaisFolha.minNoturno)}</td>
+          </tr>`;
+      }
+      document.getElementById('folhaTotDias').innerText = folhaAjustada.diasTrabalhados;
+      document.getElementById('folhaTotHoras').innerText = formatarMinutosHHMM(folhaAjustada.totalMinTrab);
+      document.getElementById('folhaTotNoturno').innerText = formatarMinutosHHMM(folhaAjustada.totalMinNoturno);
       document.getElementById('folhaTotExtras').innerText = formatarMinutosHHMM(saldoMinMensal, true);
-      document.getElementById('folhaTotKmPax').innerText = `${agreg.totalKm.toLocaleString('pt-BR')} KM • ${agreg.totalPax.toLocaleString('pt-BR')}`;
+      document.getElementById('folhaTotKmPax').innerText = `${folhaAjustada.totalKm.toLocaleString('pt-BR')} KM • ${folhaAjustada.totalPax.toLocaleString('pt-BR')}`;
     }
 
     async function imprimirFolhaPonto() {
@@ -8776,7 +9111,7 @@
       tb.innerHTML = lista.map(l => `
         <tr>
           <td>${l.id}</td>
-          <td>${formatarDataHoraReal(l.data_hora)}</td>
+          <td>${formatarDataHoraUtcParaBrasilia(l.data_hora)}</td>
           <td><strong>${l.usuario_nome || ''}</strong></td>
           <td>${l.funcao || ''}</td>
           <td>${l.acao || ''}</td>
@@ -8798,6 +9133,33 @@
       const d = new Date(str);
       if (isNaN(d.getTime())) return str;
       return d.toLocaleString('pt-BR', { timeZone: 'UTC' });
+    }
+
+    // Para instantes gravados em UTC via new Date().toISOString()
+    // (auditoria.data_hora, transferencias data_solicitacao/data_resposta/conferido_em):
+    // interpreta o valor como instante e exibe no horario de Brasilia.
+    // Valor ingenuo sem fuso e tratado como UTC, pois o gravador usa toISOString()
+    // e uma coluna timestamp sem fuso guardaria o relogio UTC.
+    // NAO usar para abastecimentos/recebimentos: nesses, data_hora e o horario
+    // local digitado (formatarDataParaSupabase) e formatarDataHoraReal exibe como gravado.
+    function formatarDataHoraUtcParaBrasilia(valor) {
+      if (!valor) return '';
+      const str = String(valor).trim();
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(str)) {
+        return str;
+      }
+      let iso = str.replace(' ', 'T');
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(iso)) {
+        iso += 'Z';
+      }
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return str;
+      return d.toLocaleString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
     }
 
     function obterNomeUsuarioPorId(usuarioId) {
