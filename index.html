@@ -2478,11 +2478,14 @@
             <div class="card-header no-print">
               <div>
                 <h3><i class="fa-solid fa-file-signature" style="color:var(--mactur-green-dark);"></i> Folha de Ponto Mensal para Assinatura</h3>
-                <small style="color:var(--text-muted); font-weight:700;">Etapas capturadas pelos descritivos do ponto: 1ª desloc. início de linha até casa/base, garagem ou abastecimento; 2ª retorno casa/base; 3ª desloc. início de linha até início de linha; 4ª início de linha até casa/base; 5ª desloc. início de linha até casa/base. Passe o mouse sobre uma etapa para ver os registros capturados nela.</small>
+                <small style="color:var(--text-muted); font-weight:700;">Etapas capturadas pelos descritivos do ponto: 1ª desloc. início de linha até casa/base, garagem ou abastecimento; 2ª retorno casa/base; 3ª desloc. início de linha até início de linha; 4ª início de linha até casa/base; 5ª desloc. início de linha até casa/base. O ponto fecha no dia em que abre: fechamento após as 00h, mesmo um segundo fechamento na mesma madrugada, e as somas ficam no dia de abertura da jornada. Passe o mouse sobre uma etapa para ver os registros capturados nela.</small>
               </div>
               <div class="action-toolbar">
                 <button class="btn btn-yellow" onclick="imprimirFolhaPonto()">
                   <i class="fa-solid fa-print"></i> Imprimir Folha do Mês
+                </button>
+                <button class="btn btn-secondary" onclick="exportarExcelAberturasFechamentosMotorista()">
+                  <i class="fa-solid fa-file-excel"></i> Baixar Excel — Aberturas e Fechamentos
                 </button>
               </div>
             </div>
@@ -7133,30 +7136,34 @@
       };
     }
 
-    // Captura das etapas da folha EXATAMENTE pelos descritivos definidos
-    // pelo usuário em 16/12/2026 (máquina de estados, etapas 1 -> 5):
+    // Captura das etapas da folha pelos descritivos definidos pelo
+    // usuário em 16/12/2026, revisada abertura por abertura na v14:
     //   ETAPA 1: abre DESLOCAMENTO INICIO DE LINHA (~3h-4h, seg a sex);
     //            fecha DESLOCAMENTO CASA/BASE, DESLOCAMENTO GARAGEM ou
     //            DESLOCAMENTO ABASTECIMENTO.
-    //   ETAPA 2: abre e fecha DESLOCAMENTO CASA/BASE (um único registro é
-    //            a etapa inteira: Ent. = abertura dele, Saída = fechamento
-    //            dele — é o retorno curto da manhã).
-    //   ETAPA 3: abre DESLOCAMENTO INICIO DE LINHA (~12h-14h, seg a sex);
+    //   ETAPA 2: abre e fecha DESLOCAMENTO CASA/BASE (um único registro
+    //            é a etapa inteira: o retorno curto da manhã).
+    //   ETAPA 3: abre DESLOCAMENTO INICIO DE LINHA (~12h-14h);
     //            fecha INICIO DE LINHA.
     //   ETAPA 4: abre INICIO DE LINHA; fecha DESLOCAMENTO CASA/BASE.
-    //   ETAPA 5: abre DESLOCAMENTO INICIO DE LINHA; fecha DESLOCAMENTO
-    //            CASA/BASE (normalmente após as 00h, mas o fechamento fica
-    //            na linha do dia de abertura, pois o agrupamento do dia é
-    //            pela abertura — ver agregarPontoFuncionarioMes).
-    // Ent. = abertura do registro que abre; Saída = fechamento do registro
-    // que fecha. Registros de outros tipos entre o abre e o fecha fazem
-    // parte da etapa (tooltip), sem mudar Ent./Saída. Etapa ausente é
-    // normal: avança para a etapa cujo ABRE casa com o próximo registro;
-    // a sequência manda e as janelas de horário são só apoio com
-    // tolerância larga (sábado os horários mudam). Registro fora das
-    // etapas capturadas não inventa etapa: continua nos lançamentos
-    // individuais e nas HS TRAB (soma dos registros) e conta como
-    // excedente para o "*" da folha.
+    //   ETAPA 5: abre DESLOCAMENTO INICIO DE LINHA (noite);
+    //            fecha DESLOCAMENTO CASA/BASE, mesmo após as 00h.
+    // Regra do dia de jornada (usuário, 16/12/2026): o ponto sempre
+    // fecha no mesmo dia em que abre; se passou de 00:00, a soma
+    // (HS TRAB, extras, faltas e ad. noturno) continua dentro do dia
+    // de abertura da jornada — ver ajustarJornadaFolha, que atribui
+    // cada registro ao dia da jornada antes desta captura.
+    // Dentro da jornada, os registros são partidos em grupos, um por
+    // etapa, na ordem de abertura: Ent. = abertura do registro que
+    // abre a etapa; Saída = fechamento do registro que fecha. O
+    // próximo marco de abertura encerra o grupo anterior mesmo se o
+    // fechamento esperado não apareceu (a Saída é o fechamento do
+    // último registro do grupo, nunca um registro de outro dia).
+    // DESLOCAMENTO INICIO DE LINHA nunca abre a etapa 4: madrugada =
+    // etapa 1, meio do dia = etapa 3, noite = etapa 5. Registro
+    // interno de uma etapa não é excedente; excedente ("*") só quando
+    // há registro sem nenhuma etapa para entrar (dia só com registros
+    // neutros, sem marco de abertura).
     function organizarEtapasParaFolha(etapasDia) {
       const slots = new Array(5).fill(null);
       slots.excedentes = 0;
@@ -7165,190 +7172,245 @@
       const DIL = 'DESLOCAMENTO INICIO DE LINHA';
       const IL = 'INICIO DE LINHA';
       const DCB = 'DESLOCAMENTO CASA/BASE';
-      const DEFINICAO = [
-        { abre: DIL, fecha: [DCB, 'DESLOCAMENTO GARAGEM', 'DESLOCAMENTO ABASTECIMENTO'] },
-        { abre: DCB, fecha: [DCB] },
-        { abre: DIL, fecha: [IL] },
-        { abre: IL, fecha: [DCB] },
-        { abre: DIL, fecha: [DCB] }
-      ];
-      const MARCOS = [DIL, IL, DCB, 'DESLOCAMENTO GARAGEM', 'DESLOCAMENTO ABASTECIMENTO'];
+      const FECHAMENTOS_E1 = [DCB, 'DESLOCAMENTO GARAGEM', 'DESLOCAMENTO ABASTECIMENTO'];
 
       const tipoDe = et => removerAcentos(String(et.tipoBruto || et.label || ''))
         .toUpperCase().replace(/\s+/g, ' ').trim();
-      const horaDe = et => {
-        const m = String(et.abertura || '').match(/^(\d{1,2})/);
+      const horaDe = texto => {
+        const m = String(texto || '').match(/^(\d{1,2})/);
         return m ? Number(m[1]) : null;
       };
 
       const ordenadas = [...etapasDia].sort((a, b) =>
         (a.tsAbertura - b.tsAbertura) || (Number(a.id || 0) - Number(b.id || 0)));
 
-      // Qual etapa um registro de abertura inicia, a partir da etapa
-      // mínima permitida (a sequência nunca volta). Retorna -1 se o tipo
-      // não abre nenhuma etapa restante.
-      function etapaQueAbre(tipo, hora, etapaMinima) {
-        if (tipo === DCB) return etapaMinima <= 1 ? 1 : -1;
-        if (tipo === IL) return etapaMinima <= 3 ? 3 : -1;
-        if (tipo === DIL) {
-          if (etapaMinima >= 4) return 4;
-          if (etapaMinima === 3) return 4;
-          if (etapaMinima === 2) return (hora !== null && hora >= 17) ? 4 : 2;
-          if (etapaMinima === 1) return (hora !== null && hora >= 17) ? 4 : 2;
-          // Início do dia: madrugada = etapa 1, meio do dia = etapa 3,
-          // noite = etapa 5. Janelas largas; sábado continua caindo certo.
-          if (hora === null || hora < 9) return 0;
-          return hora >= 17 ? 4 : 2;
-        }
-        return -1;
-      }
+      const grupos = new Array(5).fill(null);
+      let atual = null;      // grupo aberto recebendo registros
+      let ultimoGrupo = null; // último grupo encerrado
+      let etapaMinima = 0;   // a sequência nunca volta
+      let pendentes = [];    // neutros antes da próxima etapa
 
-      function podeInterromper(idxEtapa, tipo, hora) {
-        if (hora === null) return true;
-        if (tipo === IL) return hora >= 12;
-        if (tipo === DIL) return idxEtapa === 0 ? hora >= 9 : hora >= 17;
-        return true;
-      }
-
-      let i = 0;
-      let etapaMinima = 0;
-      let pendentes = []; // registros neutros aguardando a próxima etapa
-
-      while (i < ordenadas.length) {
-        const et = ordenadas[i];
-        const tipo = tipoDe(et);
-
-        if (!MARCOS.includes(tipo)) { pendentes.push(et); i++; continue; }
-
-        const idxEtapa = etapaQueAbre(tipo, horaDe(et), etapaMinima);
-        if (idxEtapa < 0) {
-          // Marco de fechamento sem etapa aberta, ou sobrando após a
-          // etapa 5: não inventa etapa, conta como excedente.
-          slots.excedentes++;
-          i++;
-          continue;
-        }
-
-        const def = DEFINICAO[idxEtapa];
-        const registros = [...pendentes, et];
+      function abrirGrupo(idx, et) {
+        const grupo = {
+          idx, marco: et, registros: [...pendentes, et],
+          ultimoPrincipal: et, registroFecha: null
+        };
         pendentes = [];
-        i++;
+        grupos[idx] = grupo;
+        atual = grupo;
+        return grupo;
+      }
+      function encerrarGrupo(registroFecha) {
+        if (!atual) return;
+        if (registroFecha) atual.registroFecha = registroFecha;
+        ultimoGrupo = atual;
+        etapaMinima = atual.idx + 1;
+        atual = null;
+      }
+      function incluirNoAtual(et) {
+        atual.registros.push(et);
+        atual.ultimoPrincipal = et;
+      }
+      // Registro depois do fechamento de um grupo (ex.: o segundo
+      // CASA/BASE da madrugada, depois que a etapa 5 já fechou no
+      // primeiro): entra no grupo anterior para o tooltip e ESTENDE
+      // a Saída dele — a Saída da etapa é o fechamento do último
+      // registro de fechamento da cadeia, não do primeiro. Não vira
+      // excedente nem etapa do dia seguinte.
+      function anexarAoUltimo(et, podeSerFechamento) {
+        if (!ultimoGrupo) { pendentes.push(et); return; }
+        ultimoGrupo.registros.push(et);
+        if (podeSerFechamento) {
+          ultimoGrupo.registroFecha = et;
+        }
+      }
 
-        let registroFecha = null;
-        if (idxEtapa === 1) {
-          // Etapa 2: o mesmo registro CASA/BASE abre e fecha.
-          registroFecha = et;
-        } else {
-          while (i < ordenadas.length) {
-            const prox = ordenadas[i];
-            const tipoProx = tipoDe(prox);
-            if (def.fecha.includes(tipoProx)) {
-              registros.push(prox);
-              registroFecha = prox;
-              i++;
-              break;
-            }
-            // Novo marco de abertura de etapa posterior sem o fechamento
-            // desta: encerra aqui e deixa o registro para a próxima etapa.
-            // A janela evita que um INICIO DE LINHA da manhã (interno à
-            // etapa 1) ou um DESLOCAMENTO INICIO DE LINHA interno às
-            // etapas 3/4 quebre a etapa antes da hora.
-            if (MARCOS.includes(tipoProx) &&
-                etapaQueAbre(tipoProx, horaDe(prox), idxEtapa + 1) >= 0 &&
-                podeInterromper(idxEtapa, tipoProx, horaDe(prox))) break;
-            registros.push(prox);
-            i++;
+      ordenadas.forEach(et => {
+        const tipo = tipoDe(et);
+        const hora = horaDe(et.abertura);
+        const horaFecha = horaDe(et.fechamento);
+
+        if (tipo === DIL) {
+          // Madrugada = etapa 1, meio do dia = etapa 3, noite = etapa 5.
+          let alvo;
+          if (hora === null) alvo = etapaMinima <= 0 ? 0 : (etapaMinima <= 2 ? 2 : 4);
+          else alvo = hora < 9 ? 0 : (hora < 17 ? 2 : 4);
+          if (atual && alvo <= atual.idx) {
+            incluirNoAtual(et); // segundo deslocamento da mesma etapa
+          } else if (!atual && alvo < etapaMinima) {
+            anexarAoUltimo(et, false);
+          } else {
+            if (atual) encerrarGrupo(null);
+            abrirGrupo(alvo, et);
           }
+          return;
         }
 
-        const ultimo = registros[registros.length - 1];
-        const aberto = registros.some(r => r.aberto);
-        slots[idxEtapa] = {
-          abertura: et.abertura,
-          fechamento: aberto ? 'ABERTO' : (registroFecha || ultimo).fechamento,
+        if (tipo === IL) {
+          if (atual && atual.idx === 2) {
+            // INICIO DE LINHA fecha a etapa 3, salvo quando ele já é a
+            // abertura da etapa 4 (abre no meio da tarde e fecha no
+            // fim da tarde/noite, sem um INICIO DE LINHA anterior
+            // fechando a etapa 3).
+            const abreEtapa4 = hora !== null && (hora >= 15 ||
+              (hora >= 14 && horaFecha !== null && horaFecha >= 16));
+            if (abreEtapa4) {
+              encerrarGrupo(null);
+              abrirGrupo(3, et);
+            } else {
+              incluirNoAtual(et);
+              encerrarGrupo(et);
+            }
+          } else if (atual && atual.idx < 2 && hora !== null && hora >= 12) {
+            // Etapa 1/2 sem fechamento e já é o INICIO DE LINHA da
+            // tarde: encerra a manhã e abre a etapa 4.
+            encerrarGrupo(null);
+            abrirGrupo(3, et);
+          } else if (atual) {
+            incluirNoAtual(et); // interno à etapa 1, 4 ou 5
+          } else if (etapaMinima <= 3 && hora !== null && hora >= 11) {
+            abrirGrupo(3, et); // etapa 4 sem etapa 3
+          } else {
+            // INICIO DE LINHA fechando de madrugada é continuação da
+            // noite anterior: estende a Saída da última etapa.
+            anexarAoUltimo(et, hora !== null && hora < 3);
+          }
+          return;
+        }
+
+        if (tipo === DCB) {
+          // CASA/BASE aberto muito depois do fim da etapa 1 (ex.:
+          // etapa 1 fecha 05:39 e o retorno abre 10:01) já é a
+          // etapa 2, não o fechamento da etapa 1. Fechamento da
+          // etapa corrente abre colado no fim do último registro.
+          const gapAposEtapa1 = atual && atual.idx === 0 &&
+            atual.ultimoPrincipal.tsFechamento && et.tsAbertura &&
+            et.tsAbertura - atual.ultimoPrincipal.tsFechamento > 90 * 60000;
+          if (gapAposEtapa1) {
+            encerrarGrupo(null);
+            abrirGrupo(1, et);
+            encerrarGrupo(et);
+          } else if (atual) {
+            incluirNoAtual(et);
+            encerrarGrupo(et);
+          } else if (etapaMinima <= 1 && !(hora !== null && hora < 3)) {
+            // Retorno curto da manhã: um registro CASA/BASE é a
+            // etapa 2 inteira. CASA/BASE aberto antes das 3h é
+            // fechamento da jornada anterior, nunca etapa 2.
+            abrirGrupo(1, et);
+            encerrarGrupo(et);
+          } else {
+            anexarAoUltimo(et, true);
+          }
+          return;
+        }
+
+        if (FECHAMENTOS_E1.includes(tipo)) {
+          // GARAGEM ou ABASTECIMENTO fecham a etapa 1; nas outras
+          // etapas são registros internos do grupo.
+          if (atual && atual.idx === 0) {
+            incluirNoAtual(et);
+            encerrarGrupo(et);
+          } else if (atual) {
+            incluirNoAtual(et);
+          } else {
+            anexarAoUltimo(et, true);
+          }
+          return;
+        }
+
+        // Registro neutro (DESLOCAMENTO INICIAL, ROTA, DESLOCAMENTO
+        // FINAL DE LINHA, DESLOCAMENTO FINAL, OUTRO...): interno ao
+        // grupo corrente; entre grupos, aguarda e entra no próximo
+        // (tooltip), sem mudar Ent./Saída e sem virar excedente.
+        if (atual) incluirNoAtual(et);
+        else pendentes.push(et);
+      });
+
+      if (pendentes.length) {
+        if (ultimoGrupo || atual) {
+          const destino = atual || ultimoGrupo;
+          destino.registros.push(...pendentes);
+        } else {
+          // Dia sem nenhum marco de etapa: nada para capturar.
+          slots.excedentes += pendentes.length;
+        }
+        pendentes = [];
+      }
+
+      grupos.forEach((grupo, idx) => {
+        if (!grupo) return;
+        const registroSaida = grupo.registroFecha || grupo.ultimoPrincipal;
+        const aberto = Boolean(registroSaida && registroSaida.aberto);
+        slots[idx] = {
+          abertura: grupo.marco.abertura,
+          fechamento: aberto ? 'ABERTO' : registroSaida.fechamento,
           aberto,
-          registros,
-          label: registros.map(r =>
+          registros: grupo.registros,
+          label: grupo.registros.map(r =>
             `${r.label || r.tipoBruto || 'Registro'} ${r.abertura}-${r.fechamento}`).join(' • ')
         };
-        etapaMinima = idxEtapa + 1;
-      }
-
-      // Neutros que nunca entraram numa etapa contam como excedentes.
-      slots.excedentes += pendentes.length;
+      });
       return slots;
     }
 
 
-    // Virada de meia-noite da etapa 5 (correção do usuário em 16/12/2026):
-    // o fechamento da etapa 5 é um registro separado DESLOCAMENTO
-    // CASA/BASE cuja ABERTURA já cai após a meia-noite (ex.: abre 00:02
-    // e fecha 00:40 do dia seguinte). Pela data de abertura ele cairia
-    // no dia seguinte e viraria uma etapa 2 indevida, com a etapa 5
-    // fechando no registro anterior. Regra: se a etapa 5 de um dia ficou
-    // sem o fechamento CASA/BASE e o primeiro registro do dia seguinte é
-    // DESLOCAMENTO CASA/BASE aberto na madrugada (antes das 3h, ou seja,
-    // antes de qualquer etapa 1 daquele dia), esse registro é o
-    // fechamento da etapa 5 do dia anterior: a Saída da etapa 5 passa a
-    // ser o fechamento dele, na linha do dia anterior, e os minutos
-    // (HS TRAB e Ad. Noturno), km e passageiros dele contam nesse dia.
-    // Sem etapa 5 aberta na noite anterior, nada é capturado e o registro
-    // segue a regra normal do dia dele. O ajuste é só da folha: resumo,
-    // lançamentos individuais e dashboard continuam pela data de
-    // abertura, como antes.
-    function ajustarViradaEtapa5Folha(funcId, mesStr, anoNum, agreg) {
-      const DCB = 'DESLOCAMENTO CASA/BASE';
-      const DIL = 'DESLOCAMENTO INICIO DE LINHA';
+    // Dia de jornada da folha (regra do usuário, 16/12/2026): o ponto
+    // sempre fecha no mesmo dia em que abre; se passou de 00:00, a
+    // soma continua dentro do mesmo dia — HS TRAB, horas extras,
+    // faltas e adicional noturno ficam no dia de abertura da jornada.
+    // A jornada começa na etapa 1 da madrugada (DESLOCAMENTO INICIO
+    // DE LINHA, ~3h-4h; há etapa 1 abrindo às 02:55, que já é
+    // jornada nova).
+    // Atribuição de cada registro, abertura por abertura, sobre todos
+    // os registros carregados do funcionário (não só os do mês, para
+    // a virada de mês funcionar dos dois lados):
+    //   1. registro de FECHAMENTO aberto na madrugada (antes das 3h,
+    //      antes do marco da etapa 1 do novo dia) pertence à jornada
+    //      anterior, SEMPRE — mesmo que a etapa 5 já tenha fechado
+    //      num primeiro registro de madrugada. Vale em cadeia, quantos
+    //      forem: DESLOCAMENTO CASA/BASE, DESLOCAMENTO GARAGEM,
+    //      DESLOCAMENTO ABASTECIMENTO, DESLOCAMENTO FINAL,
+    //      DESLOCAMENTO FINAL DE LINHA e INICIO DE LINHA fechando de
+    //      madrugada como continuação. Eles estendem a última etapa
+    //      da jornada anterior (a Saída passa a ser o fechamento do
+    //      último deles). Exige jornada no dia imediatamente anterior
+    //      com atividade recente (último registro a até 6h); sem
+    //      jornada anterior nos dados, o registro fica no dia dele,
+    //      sinalizado, sem inventar dia. Fechamento longo que só
+    //      termina de manhã (a partir das 4h e mais de 3h de duração)
+    //      não é capturado, para a Saída não esticar até a manhã
+    //      seguinte (registro longo continua como foi lançado).
+    //   2. DESLOCAMENTO INICIO DE LINHA em qualquer horário de
+    //      madrugada abre jornada nova (é a etapa 1), nunca é
+    //      capturado pela jornada anterior.
+    //   3. data_jornada só é respeitada quando aponta para o dia
+    //      anterior ou coincide com a atribuição pela regra acima.
+    //      Se ela traz o dia da abertura num fechamento de madrugada
+    //      que continua a noite anterior, a regra da jornada manda
+    //      sobre o campo (o app provavelmente grava a data de
+    //      abertura). Registro de fechamento aberto depois das 3h,
+    //      sem etapa 1 antes dele, fica no dia da abertura (jornada
+    //      nova incompleta) — cautela documentada, sem chute.
+    //   4. nos demais casos, o dia da abertura.
+    // Só a folha usa esta atribuição; resumo, lançamentos individuais
+    // e dashboard continuam agrupando pela data de abertura.
+    function ajustarJornadaFolha(funcId, mesStr, anoNum, agreg) {
       const HORA_LIMITE_MADRUGADA = 3; // abertura antes das 3h
-      const tipoDe = et => removerAcentos(String(et.tipoBruto || et.label || ''))
-        .toUpperCase().replace(/\s+/g, ' ').trim();
-      const horaDe = et => {
-        const m = String(et.abertura || '').match(/^(\d{1,2})/);
-        return m ? Number(m[1]) : null;
-      };
-      const ordenar = lista => [...lista].sort((a, b) =>
-        (a.tsAbertura - b.tsAbertura) || (Number(a.id || 0) - Number(b.id || 0)));
+      const HORA_LIMITE_FECHAMENTO = 4; // fechamento antes das 4h
+      const registrosFuncionario = registrosPontoPorMotorista.get(String(funcId)) ||
+        rawRegistrosPonto.filter(r => String(r.motorista_id) === String(funcId));
+      if (!registrosFuncionario.length) {
+        return {
+          diasMap: agreg.diasMap,
+          diasTrabalhados: agreg.diasTrabalhados,
+          totalMinTrab: agreg.totalMinTrab,
+          totalMinNoturno: agreg.totalMinNoturno,
+          totalKm: agreg.totalKm,
+          totalPax: agreg.totalPax
+        };
+      }
 
-      // Cópia dos dias para não alterar o agregado usado nas outras telas.
-      const diasMap = {};
-      Object.values(agreg.diasMap).forEach(d => {
-        diasMap[d.dia] = { ...d, etapas: [...d.etapas] };
-      });
-      const totais = {
-        totalMinTrab: agreg.totalMinTrab,
-        totalMinNoturno: agreg.totalMinNoturno,
-        totalKm: agreg.totalKm,
-        totalPax: agreg.totalPax
-      };
-      const diasNoMes = new Date(anoNum, Number(mesStr), 0).getDate();
-
-      function etapa5SemFechamento(dia) {
-        const info = diasMap[dia];
-        if (!info) return false;
-        const slots = organizarEtapasParaFolha(info.etapas);
-        const e5 = slots[4];
-        return Boolean(e5) && !e5.registros.some(r => tipoDe(r) === DCB);
-      }
-      function somarNoDia(info, et, sinal) {
-        info.minTrab += sinal * (et.minutos || 0);
-        info.minNoturno += sinal * (et.minNoturno || 0);
-        info.km += sinal * (et.km || 0);
-        info.pax += sinal * (et.pax || 0);
-      }
-      function somarNosTotais(et, sinal) {
-        totais.totalMinTrab += sinal * (et.minutos || 0);
-        totais.totalMinNoturno += sinal * (et.minNoturno || 0);
-        totais.totalKm += sinal * (et.km || 0);
-        totais.totalPax += sinal * (et.pax || 0);
-      }
-      // Primeiro registro do dia, se for o fechamento de madrugada.
-      function fechamentoMadrugada(etapas) {
-        if (!etapas || etapas.length === 0) return null;
-        const primeiro = ordenar(etapas)[0];
-        const hora = horaDe(primeiro);
-        return (tipoDe(primeiro) === DCB && hora !== null && hora < HORA_LIMITE_MADRUGADA)
-          ? primeiro : null;
-      }
       function converterRegistro(r) {
         const dIni = parseDataPontoBrasilia(r.data_hora_abertura);
         const dFim = r.data_hora_fechamento ? parseDataPontoBrasilia(r.data_hora_fechamento) : null;
@@ -7369,70 +7431,128 @@
           tipoBruto: removerAcentos(String(r.tipo_deslocamento || r.tipo_etapa || '')).toUpperCase().trim(),
           categoria: tipoInfo.categoria,
           subtipo: tipoInfo.subtipo,
-          label: tipoInfo.label
+          label: tipoInfo.label,
+          dataAberturaStr: formatarDataPontoStrBrasilia(r.data_hora_abertura),
+          dataJornadaBruta: r.data_jornada
         };
       }
-      // Registros do funcionário fora do mês exibido (virada de mês),
-      // se estiverem carregados.
-      const registrosFuncionario = registrosPontoPorMotorista.get(String(funcId)) ||
-        rawRegistrosPonto.filter(r => String(r.motorista_id) === String(funcId));
-      function etapasDaData(dataAlvo) {
-        return registrosFuncionario
-          .filter(r => r.data_hora_abertura &&
-            formatarDataPontoStrBrasilia(r.data_hora_abertura) === dataAlvo)
-          .map(converterRegistro);
-      }
-      const fmtData = (dia, mes, ano) =>
-        `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`;
 
-      // Dia 1º: fechamento de madrugada da etapa 5 do mês anterior sai
-      // da folha deste mês (se der para confirmar a etapa 5 anterior).
-      const fechaDia1 = fechamentoMadrugada(diasMap[1]?.etapas);
-      if (fechaDia1) {
-        const ultimoDiaMesAnterior = new Date(anoNum, Number(mesStr) - 1, 0);
-        const etapasAnterior = ordenar(etapasDaData(fmtData(
-          ultimoDiaMesAnterior.getDate(),
-          ultimoDiaMesAnterior.getMonth() + 1,
-          ultimoDiaMesAnterior.getFullYear())));
-        const candidatos = etapasAnterior.map((et, idx) => ({ et, idx }))
-          .filter(x => tipoDe(x.et) === DIL && (horaDe(x.et) ?? 0) >= 17);
-        const idxDilNoite = candidatos.length ? candidatos[candidatos.length - 1].idx : undefined;
-        const e5AnteriorAberta = idxDilNoite !== undefined &&
-          !etapasAnterior.slice(idxDilNoite + 1).some(et => tipoDe(et) === DCB);
-        if (e5AnteriorAberta) {
-          diasMap[1].etapas = diasMap[1].etapas.filter(et => et !== fechaDia1);
-          somarNoDia(diasMap[1], fechaDia1, -1);
-          somarNosTotais(fechaDia1, -1);
-          if (diasMap[1].etapas.length === 0) delete diasMap[1];
+      const horaDe = texto => {
+        const m = String(texto || '').match(/^(\d{1,2})/);
+        return m ? Number(m[1]) : null;
+      };
+      // dd/mm/aaaa -> número de dia serial, para comparar datas.
+      function serialData(dataStr) {
+        const m = String(dataStr || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!m) return null;
+        return Math.floor(Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1])) / 86400000);
+      }
+      // data_jornada pode vir como data pura (aaaa-mm-dd ou
+      // dd/mm/aaaa) ou carimbo completo; devolve dd/mm/aaaa ou null.
+      function normalizarDataJornada(valor) {
+        if (!valor) return null;
+        const str = String(valor).trim();
+        let m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(str)) {
+          return `${m[3]}/${m[2]}/${m[1]}`;
         }
+        m = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (m) return `${m[1]}/${m[2]}/${m[3]}`;
+        const formatada = formatarDataPontoStrBrasilia(str);
+        return /^\d{2}\/\d{2}\/\d{4}$/.test(formatada || '') ? formatada : null;
       }
 
-      // Viradas dentro do mês, noite após noite.
-      for (let dia = 1; dia < diasNoMes; dia++) {
-        if (!etapa5SemFechamento(dia)) continue;
-        const fecha = fechamentoMadrugada(diasMap[dia + 1]?.etapas);
-        if (!fecha) continue;
-        diasMap[dia + 1].etapas = diasMap[dia + 1].etapas.filter(et => et !== fecha);
-        somarNoDia(diasMap[dia + 1], fecha, -1);
-        if (diasMap[dia + 1].etapas.length === 0) delete diasMap[dia + 1];
-        diasMap[dia].etapas.push(fecha);
-        somarNoDia(diasMap[dia], fecha, +1);
-      }
+      const registros = registrosFuncionario
+        .filter(r => r.data_hora_abertura)
+        .map(converterRegistro)
+        .sort((a, b) => (a.tsAbertura - b.tsAbertura) ||
+          (Number(a.id || 0) - Number(b.id || 0)));
 
-      // Último dia do mês: fechamento no dia 1º do mês seguinte entra
-      // na etapa 5 deste mês, se o registro estiver carregado.
-      if (etapa5SemFechamento(diasNoMes)) {
-        const primeiroDiaMesSeguinte = new Date(anoNum, Number(mesStr), 1);
-        const fecha = fechamentoMadrugada(etapasDaData(fmtData(
-          primeiroDiaMesSeguinte.getDate(),
-          primeiroDiaMesSeguinte.getMonth() + 1,
-          primeiroDiaMesSeguinte.getFullYear())));
-        if (fecha) {
-          diasMap[diasNoMes].etapas.push(fecha);
-          somarNoDia(diasMap[diasNoMes], fecha, +1);
-          somarNosTotais(fecha, +1);
+      // Atribuição ao dia de jornada, abertura por abertura.
+      const TIPOS_FECHAMENTO_MADRUGADA = [
+        'DESLOCAMENTO CASA/BASE', 'DESLOCAMENTO GARAGEM',
+        'DESLOCAMENTO ABASTECIMENTO', 'DESLOCAMENTO FINAL',
+        'DESLOCAMENTO FINAL DE LINHA', 'INICIO DE LINHA'
+      ];
+      const DIL = 'DESLOCAMENTO INICIO DE LINHA';
+      let ultimaJornadaSerial = null; // dia de jornada do registro anterior
+      let ultimoTsJornada = 0;        // último instante da jornada anterior
+      registros.forEach(et => {
+        const serialAbertura = serialData(et.dataAberturaStr);
+        const dataJornada = normalizarDataJornada(et.dataJornadaBruta);
+        const serialJornadaCampo = serialData(dataJornada);
+        const horaAbertura = horaDe(et.abertura);
+        const horaFechamento = horaDe(et.fechamento);
+        const tipo = removerAcentos(String(et.tipoBruto || ''))
+          .toUpperCase().replace(/\s+/g, ' ').trim();
+        const serialFechamento = et.tsFechamento
+          ? serialData(formatarDataPontoStrBrasilia(new Date(et.tsFechamento)))
+          : null;
+
+        // Regra da jornada (antes do campo data_jornada).
+        let serialRegra = serialAbertura;
+        const ehFechamentoMadrugada =
+          TIPOS_FECHAMENTO_MADRUGADA.includes(tipo) &&
+          horaAbertura !== null && horaAbertura < HORA_LIMITE_MADRUGADA;
+        const fechamentoLongoDeManha = Boolean(et.tsFechamento) &&
+          serialFechamento === serialAbertura &&
+          horaFechamento !== null && horaFechamento >= HORA_LIMITE_FECHAMENTO &&
+          et.tsFechamento - et.tsAbertura > 3 * 3600000;
+        if (tipo !== DIL && ehFechamentoMadrugada && !fechamentoLongoDeManha &&
+            ultimaJornadaSerial === serialAbertura - 1 &&
+            et.tsAbertura - ultimoTsJornada <= 6 * 3600000) {
+          // Fechamento de madrugada, em cadeia, mesmo com a etapa 5
+          // já fechada: é da jornada anterior.
+          serialRegra = serialAbertura - 1;
         }
-      }
+
+        // data_jornada: respeitada se aponta para o dia anterior ou
+        // coincide com a regra; nunca puxa um fechamento de
+        // madrugada de volta para o dia da abertura, e nunca captura
+        // a etapa 1 (DIL de madrugada abre jornada nova).
+        let serialDia = serialRegra;
+        if (tipo !== DIL && serialJornadaCampo !== null &&
+            serialJornadaCampo === serialAbertura - 1 &&
+            ultimaJornadaSerial === serialAbertura - 1) {
+          serialDia = serialAbertura - 1;
+        }
+        et.serialJornada = serialDia;
+
+        const tsFimRegistro = et.tsFechamento || et.tsAbertura;
+        if (serialDia !== ultimaJornadaSerial) {
+          ultimaJornadaSerial = serialDia;
+          ultimoTsJornada = tsFimRegistro;
+        } else if (tsFimRegistro > ultimoTsJornada) {
+          ultimoTsJornada = tsFimRegistro;
+        }
+      });
+
+      const diasMap = {};
+      const totais = { totalMinTrab: 0, totalMinNoturno: 0, totalKm: 0, totalPax: 0 };
+      registros.forEach(et => {
+        if (et.serialJornada === null) return;
+        const dataJornada = new Date(et.serialJornada * 86400000);
+        if (dataJornada.getUTCMonth() + 1 !== Number(mesStr) ||
+            dataJornada.getUTCFullYear() !== anoNum) return;
+        const diaNum = dataJornada.getUTCDate();
+        if (!diasMap[diaNum]) {
+          diasMap[diaNum] = {
+            dia: diaNum, etapas: [], minTrab: 0, minNoturno: 0,
+            km: 0, pax: 0, temAberto: false
+          };
+        }
+        const info = diasMap[diaNum];
+        info.etapas.push(et);
+        info.minTrab += et.minutos || 0;
+        info.minNoturno += et.minNoturno || 0;
+        info.km += et.km || 0;
+        info.pax += et.pax || 0;
+        if (et.aberto) info.temAberto = true;
+        totais.totalMinTrab += et.minutos || 0;
+        totais.totalMinNoturno += et.minNoturno || 0;
+        totais.totalKm += et.km || 0;
+        totais.totalPax += et.pax || 0;
+      });
 
       return {
         diasMap,
@@ -8244,7 +8364,7 @@
 
       const garagemFunc = obterGaragemFuncionario(funcObj);
       const agreg = agregarPontoFuncionarioMes(funcObj.id, pontoMesSelecionado, anoRef);
-      const folhaAjustada = ajustarViradaEtapa5Folha(funcObj.id, pontoMesSelecionado, anoRef, agreg);
+      const folhaAjustada = ajustarJornadaFolha(funcObj.id, pontoMesSelecionado, anoRef, agreg);
       const jornadaHorasDia = Math.max(0.5, Number(document.getElementById('pontoJornadaHoras')?.value) || 7.33);
       const minJornadaDia = Math.round(jornadaHorasDia * 60);
 
@@ -8360,6 +8480,125 @@
       const funcObj = cacheDadosGlobais.usuarios.find(u => String(u.id) === String(pontoFuncionarioSelecionado));
       registrarAuditoria(`Imprimiu folha de ponto mensal de ${funcObj?.nome || 'ID ' + pontoFuncionarioSelecionado} (${pontoMesSelecionado}/${obterAnoReferenciaPonto()})`);
       window.print();
+    }
+
+    // Excel de conferência (pedido do usuário, 16/12/2026): TODAS as
+    // aberturas e fechamentos do motorista no mês, um registro por
+    // linha, crus — sem o agrupamento em etapas, sem o corte de 5 e
+    // sem nenhum filtro da folha. Entram os registros com abertura
+    // (ou fechamento, se a abertura faltar) dentro do mês, mais os de
+    // madrugada logo após o fim do mês que a folha atribui à jornada
+    // do último dia (mesma atribuição de ajustarJornadaFolha).
+    function selecionarRegistrosPontoExcelMotorista(funcId, mesStr, anoNum) {
+      const registrosFuncionario = registrosPontoPorMotorista.get(String(funcId)) ||
+        rawRegistrosPonto.filter(r => String(r.motorista_id) === String(funcId));
+      const idsJornadaMes = new Set();
+      const folhaAjustada = ajustarJornadaFolha(funcId, mesStr, anoNum, {
+        diasMap: {}, diasTrabalhados: 0, totalMinTrab: 0,
+        totalMinNoturno: 0, totalKm: 0, totalPax: 0
+      });
+      Object.values(folhaAjustada.diasMap || {}).forEach(infoDia => {
+        (infoDia.etapas || []).forEach(et => idsJornadaMes.add(String(et.id)));
+      });
+      const dentroDoMes = valor => {
+        if (!valor) return false;
+        const dataBr = formatarDataPontoStrBrasilia(valor);
+        if (!dataBr) return false;
+        const [, mBr, aBr] = dataBr.split('/');
+        return mBr === mesStr && Number(aBr) === anoNum;
+      };
+      const tsDe = r => {
+        const d = parseDataPontoBrasilia(r.data_hora_abertura || r.data_hora_fechamento);
+        return d ? d.getTime() : 0;
+      };
+      return registrosFuncionario
+        .filter(r => dentroDoMes(r.data_hora_abertura) ||
+          (!r.data_hora_abertura && dentroDoMes(r.data_hora_fechamento)) ||
+          idsJornadaMes.has(String(r.id)))
+        .sort((a, b) => (tsDe(a) - tsDe(b)) || (Number(a.id || 0) - Number(b.id || 0)));
+    }
+
+    function montarLinhasExcelAberturasFechamentos(funcObj, registros) {
+      const formatarDataJornadaExcel = valor => {
+        if (!valor) return '';
+        const str = String(valor).trim();
+        let m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(str)) return `${m[3]}/${m[2]}/${m[1]}`;
+        m = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (m) return `${m[1]}/${m[2]}/${m[3]}`;
+        return formatarDataPontoStrBrasilia(str) || str;
+      };
+      const numeroOuVazio = valor => {
+        if (valor === null || valor === undefined || valor === '') return '';
+        const n = Number(valor);
+        return isNaN(n) ? '' : n;
+      };
+      return (registros || []).map(r => {
+        const kmIni = numeroOuVazio(r.km_inicial);
+        const kmFim = numeroOuVazio(r.km_final);
+        const aberto = String(r.status || '').toUpperCase() === 'ABERTO' || !r.data_hora_fechamento;
+        const clienteLinha = (r.cliente_id || r.linha_id)
+          ? obterDescricaoClienteLinhaPonto(r)
+          : (r.rota || r.linha || r.cliente || '');
+        return {
+          'ID': r.id ?? '',
+          'Motorista': funcObj?.nome || '',
+          'Data Jornada': formatarDataJornadaExcel(r.data_jornada),
+          'Abertura': r.data_hora_abertura ? formatarDataHoraPontoBrasilia(r.data_hora_abertura) : '',
+          'Fechamento': r.data_hora_fechamento ? formatarDataHoraPontoBrasilia(r.data_hora_fechamento) : 'ABERTO',
+          'Duração': r.data_hora_fechamento ? formatarMinutosHHMM(calcularMinutosRegistro(r)) : '',
+          'Tipo/Descritivo': r.tipo_deslocamento || r.tipo_etapa || '',
+          'Veículo/Prefixo': r.veiculo_id ? obterPrefixoVeiculo(r.veiculo_id) : '',
+          'KM Inicial': kmIni,
+          'KM Final': kmFim,
+          'KM Rodado': (kmIni !== '' && kmFim !== '') ? kmFim - kmIni : '',
+          'Passageiros': numeroOuVazio(r.qtd_passageiros),
+          'Status': r.status || (aberto ? 'ABERTO' : 'FECHADO'),
+          'Turno': r.turno || '',
+          'Sentido': r.sentido || r.direcao || '',
+          'Cliente/Linha/Rota': clienteLinha,
+          'Observação': r.observacao || ''
+        };
+      });
+    }
+
+    function nomeArquivoExcelAberturasFechamentos(funcObj, mesStr, anoNum) {
+      const nomeLimpo = removerAcentos(String(funcObj?.nome || `motorista_${funcObj?.id || ''}`))
+        .toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      return `aberturas_fechamentos_${nomeLimpo || 'MOTORISTA'}_${mesStr}-${anoNum}.xlsx`;
+    }
+
+    function exportarExcelAberturasFechamentosMotorista() {
+      if (!pontoFuncionarioSelecionado) {
+        alert('Selecione um funcionário antes de baixar o Excel de aberturas e fechamentos.');
+        return;
+      }
+      const funcObjBruto = cacheDadosGlobais.usuarios.find(u => String(u.id) === String(pontoFuncionarioSelecionado));
+      const funcObj = funcionarioDentroEscopoVisualizar(funcObjBruto) ? funcObjBruto : null;
+      if (!funcObj) {
+        alert('Funcionário fora das garagens que você pode visualizar.');
+        return;
+      }
+      const anoRef = obterAnoReferenciaPonto();
+      const registros = selecionarRegistrosPontoExcelMotorista(funcObj.id, pontoMesSelecionado, anoRef);
+      if (!registros.length) {
+        alert('Nenhum registro de ponto encontrado para este motorista no mês selecionado.');
+        return;
+      }
+      const linhas = montarLinhasExcelAberturasFechamentos(funcObj, registros);
+      const ws = XLSX.utils.json_to_sheet(linhas);
+      ws['!cols'] = [
+        { wch: 8 }, { wch: 28 }, { wch: 13 }, { wch: 20 }, { wch: 20 },
+        { wch: 10 }, { wch: 30 }, { wch: 14 }, { wch: 12 }, { wch: 12 },
+        { wch: 11 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 12 },
+        { wch: 30 }, { wch: 36 }
+      ];
+      ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+      if (ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] };
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Aberturas e Fechamentos');
+      XLSX.writeFile(wb, nomeArquivoExcelAberturasFechamentos(funcObj, pontoMesSelecionado, anoRef));
+      registrarAuditoria(`Exportou Excel de aberturas e fechamentos de ${funcObj.nome || 'ID ' + funcObj.id} (${pontoMesSelecionado}/${anoRef}, ${registros.length} registros)`);
     }
 
     /* ============================================================
